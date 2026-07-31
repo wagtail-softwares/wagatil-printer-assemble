@@ -398,6 +398,7 @@ app.post('/api/printer-models', async (req, res) => {
         const { item } = req.body;
         if (!item) return res.status(400).json({ message: 'Item name required' });
         await db.run("INSERT INTO PrinterModels (name) VALUES (?)", [item]);
+        syncDatabaseToCloud(db);
         const models = await db.all("SELECT * FROM PrinterModels");
         res.json(mapRows(models));
     } catch (err) {
@@ -408,6 +409,7 @@ app.post('/api/printer-models', async (req, res) => {
 app.delete('/api/printer-models/:item', async (req, res) => {
     try {
         await db.run("DELETE FROM PrinterModels WHERE name = ?", [decodeURIComponent(req.params.item)]);
+        syncDatabaseToCloud(db);
         const models = await db.all("SELECT * FROM PrinterModels");
         res.json(mapRows(models));
     } catch (err) {
@@ -430,6 +432,7 @@ app.post('/api/part-numbers', async (req, res) => {
         const { item } = req.body;
         if (!item) return res.status(400).json({ message: 'Item name required' });
         await db.run("INSERT INTO PartNumbers (name) VALUES (?)", [item]);
+        syncDatabaseToCloud(db);
         const parts = await db.all("SELECT * FROM PartNumbers");
         res.json(mapRows(parts));
     } catch (err) {
@@ -440,6 +443,7 @@ app.post('/api/part-numbers', async (req, res) => {
 app.delete('/api/part-numbers/:item', async (req, res) => {
     try {
         await db.run("DELETE FROM PartNumbers WHERE name = ?", [decodeURIComponent(req.params.item)]);
+        syncDatabaseToCloud(db);
         const parts = await db.all("SELECT * FROM PartNumbers");
         res.json(mapRows(parts));
     } catch (err) {
@@ -462,6 +466,7 @@ app.post('/api/resolutions', async (req, res) => {
         const { item } = req.body;
         if (!item) return res.status(400).json({ message: 'Item name required' });
         await db.run("INSERT INTO Resolutions (name) VALUES (?)", [item]);
+        syncDatabaseToCloud(db);
         const resolutions = await db.all("SELECT * FROM Resolutions");
         res.json(mapRows(resolutions));
     } catch (err) {
@@ -472,6 +477,7 @@ app.post('/api/resolutions', async (req, res) => {
 app.delete('/api/resolutions/:item', async (req, res) => {
     try {
         await db.run("DELETE FROM Resolutions WHERE name = ?", [decodeURIComponent(req.params.item)]);
+        syncDatabaseToCloud(db);
         const resolutions = await db.all("SELECT * FROM Resolutions");
         res.json(mapRows(resolutions));
     } catch (err) {
@@ -497,6 +503,7 @@ app.post('/api/operators', async (req, res) => {
             INSERT INTO Operators (name, employeeId, pin, role, isActive)
             VALUES (?, ?, ?, ?, ?)
         `, [name, employeeId, pin, role || 'operator', activeInt]);
+        syncDatabaseToCloud(db);
         const operators = await db.all("SELECT * FROM Operators");
         res.status(201).json(mapRows(operators));
     } catch (err) {
@@ -518,10 +525,22 @@ app.put('/api/operators/:id', async (req, res) => {
                 isActive = ?
             WHERE id = ?
         `, [name, employeeId, pin, role, activeInt, id]);
+        syncDatabaseToCloud(db);
         const updated = await db.get("SELECT * FROM Operators WHERE id = ?", [id]);
         res.json(mapRow(updated));
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+});
+
+app.delete('/api/operators/:id', async (req, res) => {
+    try {
+        await db.run("DELETE FROM Operators WHERE id = ?", [req.params.id]);
+        syncDatabaseToCloud(db);
+        const operators = await db.all("SELECT * FROM Operators");
+        res.json(mapRows(operators));
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -540,10 +559,22 @@ app.post('/api/service/spare-parts', async (req, res) => {
         const { partNo, partName, stock, unitCost } = req.body;
         if (!partNo || !partName) return res.status(400).json({ message: 'Part number and name are required' });
         await db.run("INSERT INTO ServiceSpareParts (partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?)", [partNo, partName, stock || 0, unitCost || 0]);
+        syncDatabaseToCloud(db);
         const parts = await db.all("SELECT * FROM ServiceSpareParts ORDER BY id DESC");
         res.status(201).json(mapRows(parts));
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+});
+
+app.delete('/api/service/spare-parts/:id', async (req, res) => {
+    try {
+        await db.run("DELETE FROM ServiceSpareParts WHERE id = ?", [req.params.id]);
+        syncDatabaseToCloud(db);
+        const parts = await db.all("SELECT * FROM ServiceSpareParts ORDER BY id DESC");
+        res.json(mapRows(parts));
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -552,6 +583,7 @@ app.post('/api/service/spare-parts/deduct', async (req, res) => {
         const { partNo, quantity } = req.body;
         const qty = Number(quantity) || 1;
         await db.run("UPDATE ServiceSpareParts SET stock = MAX(0, stock - ?) WHERE partNo = ?", [qty, partNo]);
+        syncDatabaseToCloud(db);
         const updated = await db.get("SELECT * FROM ServiceSpareParts WHERE partNo = ?", [partNo]);
         res.json(mapRow(updated));
     } catch (err) {
@@ -601,6 +633,7 @@ app.post('/api/service/tickets', async (req, res) => {
         ]);
 
         const newTicket = await db.get("SELECT * FROM ServiceTickets WHERE id = ? OR ticketId = ?", [resResult.lastID, autoTicketId]);
+        syncDatabaseToCloud(db);
         res.status(201).json(mapRow(newTicket));
     } catch (err) {
         res.status(400).json({ message: err.message });
@@ -646,9 +679,21 @@ app.put('/api/service/tickets/:id', async (req, res) => {
         ]);
 
         const updated = await db.get("SELECT * FROM ServiceTickets WHERE id = ? OR ticketId = ?", [id, id]);
+        syncDatabaseToCloud(db);
         res.json(mapRow(updated));
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+});
+
+app.delete('/api/service/tickets/:id', async (req, res) => {
+    try {
+        const id = decodeURIComponent(req.params.id);
+        await db.run("DELETE FROM ServiceTickets WHERE id = ? OR ticketId = ?", [id, id]);
+        syncDatabaseToCloud(db);
+        res.json({ message: 'Deleted' });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
 });
 
@@ -666,10 +711,22 @@ app.post('/api/service/engineers', async (req, res) => {
         const { name, employeeId, mobile } = req.body;
         if (!name || !employeeId) return res.status(400).json({ message: 'Name and Employee ID are required' });
         await db.run("INSERT INTO Engineers (name, employeeId, mobile) VALUES (?, ?, ?)", [name, employeeId, mobile || '']);
+        syncDatabaseToCloud(db);
         const engineers = await db.all("SELECT * FROM Engineers ORDER BY id DESC");
         res.status(201).json(mapRows(engineers));
     } catch (err) {
         res.status(400).json({ message: err.message });
+    }
+});
+
+app.delete('/api/service/engineers/:id', async (req, res) => {
+    try {
+        await db.run("DELETE FROM Engineers WHERE id = ?", [req.params.id]);
+        syncDatabaseToCloud(db);
+        const engineers = await db.all("SELECT * FROM Engineers ORDER BY id DESC");
+        res.json(mapRows(engineers));
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
 });
 

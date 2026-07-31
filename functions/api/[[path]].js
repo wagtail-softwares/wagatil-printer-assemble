@@ -366,13 +366,51 @@ export async function onRequest(context) {
             return new Response(JSON.stringify(results[0]), { headers: corsHeaders });
         }
 
+        if (cleanPath.includes('/service/tickets/') && method === 'DELETE') {
+            const id = decodeURIComponent(rawPath.split('/').pop());
+            await env.DB.prepare("DELETE FROM ServiceTickets WHERE id = ? OR ticketId = ?").bind(id, id).run();
+            return new Response(JSON.stringify({ message: 'Deleted' }), { headers: corsHeaders });
+        }
+
         // --- 13. ENGINEERS & SPARE PARTS ---
         if (cleanPath.endsWith('/service/engineers') && method === 'GET') {
             const { results } = await env.DB.prepare("SELECT * FROM Engineers ORDER BY id DESC").all();
             return new Response(JSON.stringify(results), { headers: corsHeaders });
         }
+        if (cleanPath.endsWith('/service/engineers') && method === 'POST') {
+            const { name, employeeId, mobile } = await request.json().catch(() => ({}));
+            await env.DB.prepare("INSERT INTO Engineers (name, employeeId, mobile) VALUES (?, ?, ?)").bind(name || '', employeeId || '', mobile || '').run();
+            const { results } = await env.DB.prepare("SELECT * FROM Engineers ORDER BY id DESC").all();
+            return new Response(JSON.stringify(results), { status: 201, headers: corsHeaders });
+        }
+        if (cleanPath.includes('/service/engineers/') && method === 'DELETE') {
+            const id = rawPath.split('/').pop();
+            await env.DB.prepare("DELETE FROM Engineers WHERE id = ?").bind(id).run();
+            const { results } = await env.DB.prepare("SELECT * FROM Engineers ORDER BY id DESC").all();
+            return new Response(JSON.stringify(results), { headers: corsHeaders });
+        }
+
         if (cleanPath.endsWith('/service/spare-parts') && method === 'GET') {
             const { results } = await env.DB.prepare("SELECT * FROM ServiceSpareParts ORDER BY id DESC").all();
+            return new Response(JSON.stringify(results), { headers: corsHeaders });
+        }
+        if (cleanPath.endsWith('/service/spare-parts') && method === 'POST') {
+            const { partNo, partName, stock, unitCost } = await request.json().catch(() => ({}));
+            await env.DB.prepare("INSERT INTO ServiceSpareParts (partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?)").bind(partNo || '', partName || '', stock || 0, unitCost || 0).run();
+            const { results } = await env.DB.prepare("SELECT * FROM ServiceSpareParts ORDER BY id DESC").all();
+            return new Response(JSON.stringify(results), { status: 201, headers: corsHeaders });
+        }
+        if (cleanPath.includes('/service/spare-parts/') && method === 'DELETE') {
+            const id = rawPath.split('/').pop();
+            await env.DB.prepare("DELETE FROM ServiceSpareParts WHERE id = ?").bind(id).run();
+            const { results } = await env.DB.prepare("SELECT * FROM ServiceSpareParts ORDER BY id DESC").all();
+            return new Response(JSON.stringify(results), { headers: corsHeaders });
+        }
+
+        if (cleanPath.includes('/operators/') && method === 'DELETE') {
+            const id = rawPath.split('/').pop();
+            await env.DB.prepare("DELETE FROM Operators WHERE id = ?").bind(id).run();
+            const { results } = await env.DB.prepare("SELECT * FROM Operators ORDER BY id ASC").all();
             return new Response(JSON.stringify(results), { headers: corsHeaders });
         }
 
