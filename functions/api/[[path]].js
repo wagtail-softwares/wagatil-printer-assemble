@@ -82,7 +82,7 @@ export async function onRequest(context) {
         }
 
         // --- 3.1 BULK IMPORT ASSEMBLIES ---
-        if (cleanPath.endsWith('/assemblies/bulk') && method === 'POST') {
+        if ((cleanPath.endsWith('/assemblies/bulk') || cleanPath.includes('/assemblies/bulk') || cleanPath.endsWith('/bulk')) && method === 'POST') {
             const records = await request.json().catch(() => ([]));
             if (!Array.isArray(records) || records.length === 0) {
                 return new Response(JSON.stringify({ message: 'Array of assembly records required' }), { status: 400, headers: corsHeaders });
