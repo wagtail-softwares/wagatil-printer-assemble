@@ -81,6 +81,36 @@ export async function onRequest(context) {
             return new Response(JSON.stringify(newRow[0]), { status: 201, headers: corsHeaders });
         }
 
+        // --- 3.1 BULK IMPORT ASSEMBLIES ---
+        if (cleanPath.endsWith('/assemblies/bulk') && method === 'POST') {
+            const records = await request.json().catch(() => ([]));
+            if (!Array.isArray(records) || records.length === 0) {
+                return new Response(JSON.stringify({ message: 'Array of assembly records required' }), { status: 400, headers: corsHeaders });
+            }
+
+            for (const record of records) {
+                const {
+                    slNo, printerModel, partNo, printerSerial, macId,
+                    resolution, boardSerial, bluetoothId, mrp, assembledBy, timestamp
+                } = record;
+
+                const finalSlNo = slNo ? parseInt(slNo, 10) : 0;
+                const finalTimestamp = timestamp ? new Date(timestamp).toISOString() : new Date().toISOString();
+
+                await env.DB.prepare(`
+                    INSERT INTO Assemblies (
+                        slNo, printerModel, partNo, printerSerial, macId,
+                        resolution, boardSerial, bluetoothId, mrp, assembledBy, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `).bind(
+                    finalSlNo, printerModel || '', partNo || '', printerSerial || '', macId || '',
+                    resolution || '203 DPI', boardSerial || '', bluetoothId || '', mrp || '', assembledBy || 'Imported', finalTimestamp
+                ).run();
+            }
+
+            return new Response(JSON.stringify({ message: `${records.length} records imported successfully` }), { status: 201, headers: corsHeaders });
+        }
+
         // --- 4. UPDATE ASSEMBLY ---
         if (cleanPath.includes('/assemblies/') && method === 'PUT') {
             const id = rawPath.split('/').pop();
