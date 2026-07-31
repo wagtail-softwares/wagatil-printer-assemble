@@ -1,0 +1,78 @@
+{
+  "name": "wagatil-printer-assemble",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "electron": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
+    "build:win": "vite build && electron-builder --win"
+  },
+  "build": {
+    "appId": "com.wagtail.hub",
+    "productName": "Wagtail Hub",
+    "directories": {
+      "output": "dist_electron"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "server/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "Web",
+        "to": "Web"
+      }
+    ],
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.42.2",
+    "lucide-react": "^0.563.0",
+    "react": "^19.2.0",
+    "react-barcode": "^1.6.1",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.13.0",
+    "react-to-print": "^3.2.0",
+    "recharts": "^3.7.0",
+    "tailwind-merge": "^3.4.0",
+    "ws": "^8.21.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@tailwindcss/vite": "^4.1.18",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "autoprefixer": "^10.4.24",
+    "concurrently": "^9.2.1",
+    "electron": "^40.3.0",
+    "electron-builder": "^26.7.0",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.18",
+    "vite": "^7.3.1",
+    "wait-on": "^9.0.3"
+  }
+}

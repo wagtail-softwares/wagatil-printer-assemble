@@ -1,0 +1,385 @@
+import fs from 'fs';
+import path from 'path';
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+const accountId = process.env.CF_ACCOUNT_ID || 'a45887f10f24d7e4aab32b405047a817';
+const token = process.env.CF_API_TOKEN || '';
+const d1Id = process.env.CF_D1_DATABASE_ID || 'cdb63eef-6d7f-476d-8ab9-759ba891eb00';
+const d1Name = process.env.CF_D1_DATABASE_NAME || 'wagtail-service';
+const kvId = process.env.CF_KV_NAMESPACE_ID || 'c757f2a7cbe544498ae5fe41af9f30d2';
+
+export async function uploadTemplateToR2(filename, content) {
+    if (!token || !accountId) return false;
+    try {
+        const bucket = process.env.R2_BUCKET_NAME || 'wagtail-service';
+        const key = `templates/${filename}`;
+        const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${bucket}/objects/${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/xml'
+            },
+            body: content
+        });
+        const data = await res.json();
+        if (data.success) {
+            console.log(`[R2 Storage] Uploaded template to R2: ${key}`);
+            return true;
+        }
+    } catch (e) {
+        console.error('[R2 Upload Error]:', e.message);
+    }
+    return false;
+}
+
+export async function fetchTemplateFromR2(filename) {
+    if (!token || !accountId) return null;
+    try {
+        const bucket = process.env.R2_BUCKET_NAME || 'wagtail-service';
+        const key = `templates/${filename}`;
+        const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${bucket}/objects/${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+        if (res.ok) {
+            return await res.text();
+        }
+    } catch (e) {
+        console.error('[R2 Fetch Error]:', e.message);
+    }
+    return null;
+}
+
+export async function listR2Templates() {
+    if (!token || !accountId) return null;
+    try {
+        const bucket = process.env.R2_BUCKET_NAME || 'wagtail-service';
+        const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${bucket}/objects?prefix=templates/`;
+        const res = await fetch(url, {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.result)) {
+            return data.result.map(obj => obj.key.replace(/^templates\//, '')).filter(f => f.endsWith('.yix') || f.endsWith('.xml'));
+        }
+    } catch (e) {
+        console.error('[R2 List Error]:', e.message);
+    }
+    return null;
+}
+
+export async function deleteTemplateFromR2(filename) {
+    if (!token || !accountId) return false;
+    try {
+        const bucket = process.env.R2_BUCKET_NAME || 'wagtail-service';
+        const key = `templates/${filename}`;
+        const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${bucket}/objects/${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+        const data = await res.json();
+        return data.success || false;
+    } catch (e) {
+        console.error('[R2 Delete Error]:', e.message);
+    }
+    return false;
+}
+
+export async function putKVValue(key, value) {
+    if (!token || !accountId || !kvId) return null;
+    try {
+        const valueStr = typeof value === 'string' ? value : JSON.stringify(value);
+        const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/storage/kv/namespaces/${kvId}/values/${encodeURIComponent(key)}`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'text/plain'
+            },
+            body: valueStr
+        });
+        const data = await res.json();
+        return data;
+    } catch (e) {
+        console.error('[Cloudflare KV Error]:', e.message);
+        return null;
+    }
+}
+
+export async function executeD1Query(sql, params = []) {
+    if (!token || !accountId || !d1Id) return null;
+    try {
+        const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${d1Id}/query`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ sql, params })
+        });
+        const data = await res.json();
+        if (data && data.success === false) {
+            console.error('[D1 Cloud DB Error]:', JSON.stringify(data.errors), 'SQL:', sql);
+        }
+        return data;
+    } catch (e) {
+        console.error('[D1 Cloud DB Fetch Error]:', e.message);
+        return null;
+    }
+}
+
+export async function pullCloudToLocal(db) {
+    if (!db) return;
+    try {
+        const [cloudAssRes, cloudStRes, cloudPmRes, cloudPnRes, cloudResRes, cloudOpRes, cloudEngRes, cloudSpRes] = await Promise.all([
+            executeD1Query("SELECT * FROM Assemblies").catch(() => null),
+            executeD1Query("SELECT * FROM ServiceTickets").catch(() => null),
+            executeD1Query("SELECT * FROM PrinterModels").catch(() => null),
+            executeD1Query("SELECT * FROM PartNumbers").catch(() => null),
+            executeD1Query("SELECT * FROM Resolutions").catch(() => null),
+            executeD1Query("SELECT * FROM Operators").catch(() => null),
+            executeD1Query("SELECT * FROM Engineers").catch(() => null),
+            executeD1Query("SELECT * FROM ServiceSpareParts").catch(() => null)
+        ]);
+
+        // 1. Assemblies
+        const cloudAssemblies = cloudAssRes?.result?.[0]?.results || [];
+        if (cloudAssemblies.length > 0) {
+            const cloudIds = cloudAssemblies.map(a => a.id).filter(Boolean);
+            for (const a of cloudAssemblies) {
+                await db.run(`
+                    INSERT OR REPLACE INTO Assemblies (
+                        id, slNo, printerModel, partNo, printerSerial, macId,
+                        resolution, boardSerial, bluetoothId, mrp, assembledBy, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    a.id, a.slNo, a.printerModel || '', a.partNo || '', a.printerSerial || '',
+                    a.macId || '', a.resolution || '203 DPI', a.boardSerial || '', a.bluetoothId || '',
+                    a.mrp || '', a.assembledBy || '', a.timestamp || new Date().toISOString()
+                ]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM Assemblies WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            }
+        }
+
+        // 2. ServiceTickets
+        const cloudTickets = cloudStRes?.result?.[0]?.results || [];
+        if (cloudTickets.length > 0) {
+            const cloudStIds = cloudTickets.map(st => st.id).filter(Boolean);
+            for (const st of cloudTickets) {
+                await db.run(`
+                    INSERT OR REPLACE INTO ServiceTickets (
+                        id, ticketId, customerName, companyName, mobileNumber, email, address,
+                        printerCategory, printerBrand, printerModel, serialNumber, warranty, purchaseDate,
+                        serviceType, customerComplaint, physicalCondition, accessoriesReceived,
+                        images, assignedEngineer, status, actualProblem, diagnosticIssues,
+                        spareParts, testingChecklist, deliveryDate, deliveryPerson,
+                        customerSignature, engineerSignature, paymentStatus, warrantyAfterService,
+                        createdAt
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    st.id, st.ticketId || '', st.customerName || '', st.companyName || '', st.mobileNumber || '', st.email || '', st.address || '',
+                    st.printerCategory || 'Thermal Barcode Printer', st.printerBrand || '', st.printerModel || '', st.serialNumber || '', st.warranty || '', st.purchaseDate || '',
+                    st.serviceType || '', st.customerComplaint || '', st.physicalCondition || '',
+                    typeof st.accessoriesReceived === 'object' ? JSON.stringify(st.accessoriesReceived) : (st.accessoriesReceived || '[]'),
+                    typeof st.images === 'object' ? JSON.stringify(st.images) : (st.images || '[]'),
+                    st.assignedEngineer || '', st.status || 'Received', st.actualProblem || '',
+                    typeof st.diagnosticIssues === 'object' ? JSON.stringify(st.diagnosticIssues) : (st.diagnosticIssues || '[]'),
+                    typeof st.spareParts === 'object' ? JSON.stringify(st.spareParts) : (st.spareParts || '[]'),
+                    typeof st.testingChecklist === 'object' ? JSON.stringify(st.testingChecklist) : (st.testingChecklist || '{}'),
+                    st.deliveryDate || '', st.deliveryPerson || '', st.customerSignature || '', st.engineerSignature || '',
+                    st.paymentStatus || '', st.warrantyAfterService || '', st.createdAt || new Date().toISOString()
+                ]).catch(() => {});
+            }
+            if (cloudStIds.length > 0) {
+                const placeholders = cloudStIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, cloudStIds).catch(() => {});
+            }
+        }
+
+        // 3. PrinterModels
+        const cloudModels = cloudPmRes?.result?.[0]?.results || [];
+        for (const m of cloudModels) {
+            await db.run(`INSERT OR IGNORE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]).catch(() => {});
+        }
+
+        // 4. PartNumbers
+        const cloudParts = cloudPnRes?.result?.[0]?.results || [];
+        for (const p of cloudParts) {
+            await db.run(`INSERT OR IGNORE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]).catch(() => {});
+        }
+
+        // 5. Resolutions
+        const cloudRes = cloudResRes?.result?.[0]?.results || [];
+        for (const r of cloudRes) {
+            await db.run(`INSERT OR IGNORE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]).catch(() => {});
+        }
+
+        // 6. Operators
+        const cloudOps = cloudOpRes?.result?.[0]?.results || [];
+        for (const op of cloudOps) {
+            await db.run(`
+                INSERT OR REPLACE INTO Operators (id, name, employeeId, pin, role, isActive)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]).catch(() => {});
+        }
+
+        // 7. Engineers
+        const cloudEngs = cloudEngRes?.result?.[0]?.results || [];
+        for (const e of cloudEngs) {
+            await db.run(`INSERT OR IGNORE INTO Engineers (id, name, employeeId, mobile) VALUES (?, ?, ?, ?)`, [e.id, e.name, e.employeeId, e.mobile || '']).catch(() => {});
+        }
+
+        // 8. ServiceSpareParts
+        const cloudSp = cloudSpRes?.result?.[0]?.results || [];
+        for (const s of cloudSp) {
+            await db.run(`INSERT OR IGNORE INTO ServiceSpareParts (id, partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?, ?)`, [s.id, s.partNo, s.partName, s.stock || 0, s.unitCost || 0]).catch(() => {});
+        }
+    } catch (e) {
+        console.error('[CloudService] Pull Error:', e.message);
+    }
+}
+
+export async function syncDatabaseToCloud(db) {
+    try {
+        if (!db) return;
+        
+        // Step 1: Pull from Cloud D1 to Local SQLite first
+        await pullCloudToLocal(db);
+
+        // Step 2: Push Local SQLite to Cloud D1
+        const [assemblies, models, parts, res, operators, settings, serviceTickets] = await Promise.all([
+            db.all("SELECT * FROM Assemblies"),
+            db.all("SELECT * FROM PrinterModels"),
+            db.all("SELECT * FROM PartNumbers"),
+            db.all("SELECT * FROM Resolutions"),
+            db.all("SELECT * FROM Operators"),
+            db.get("SELECT * FROM Settings LIMIT 1"),
+            db.all("SELECT * FROM ServiceTickets")
+        ]);
+
+        // Sync Assemblies
+        if (assemblies.length > 0) {
+            for (const a of assemblies) {
+                await executeD1Query(`
+                    INSERT OR REPLACE INTO Assemblies (
+                        id, slNo, printerModel, partNo, printerSerial, macId,
+                        resolution, boardSerial, bluetoothId, mrp, assembledBy, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    a.id, a.slNo, a.printerModel || '', a.partNo || '', a.printerSerial || '',
+                    a.macId || '', a.resolution || '', a.boardSerial || '', a.bluetoothId || '',
+                    a.mrp || '', a.assembledBy || '', a.timestamp || new Date().toISOString()
+                ]);
+            }
+        }
+
+        // Sync PrinterModels
+        for (const m of models) {
+            await executeD1Query(`INSERT OR IGNORE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]);
+        }
+
+        // Sync PartNumbers
+        for (const p of parts) {
+            await executeD1Query(`INSERT OR IGNORE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]);
+        }
+
+        // Sync Resolutions
+        for (const r of res) {
+            await executeD1Query(`INSERT OR IGNORE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]);
+        }
+
+        // Sync Operators
+        for (const op of operators) {
+            await executeD1Query(`
+                INSERT OR REPLACE INTO Operators (id, name, employeeId, pin, role, isActive)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]);
+        }
+
+        // Sync Settings
+        if (settings) {
+            await executeD1Query(`
+                INSERT OR REPLACE INTO Settings (
+                    id, printerTemplate, printerPlaceholders, boxTemplate, boxPlaceholders,
+                    selectedPrinter, printerLabelPrinter, boxLabelPrinter, nextSerialStart
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `, [
+                settings.id, settings.printerTemplate || '', settings.printerPlaceholders || '[]',
+                settings.boxTemplate || '', settings.boxPlaceholders || '[]', settings.selectedPrinter || '',
+                settings.printerLabelPrinter || '', settings.boxLabelPrinter || '', settings.nextSerialStart || 1
+            ]);
+        }
+
+        // Sync ServiceTickets to Cloudflare D1 Database
+        try {
+            if (serviceTickets && serviceTickets.length > 0) {
+                for (const st of serviceTickets) {
+                    await executeD1Query(`
+                        INSERT OR REPLACE INTO ServiceTickets (
+                            id, ticketId, customerName, companyName, mobileNumber, email, address,
+                            printerCategory, printerBrand, printerModel, serialNumber, warranty, purchaseDate,
+                            serviceType, customerComplaint, physicalCondition, accessoriesReceived,
+                            images, assignedEngineer, status, actualProblem, diagnosticIssues,
+                            spareParts, testingChecklist, deliveryDate, deliveryPerson,
+                            customerSignature, engineerSignature, paymentStatus, warrantyAfterService,
+                            createdAt
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    `, [
+                        st.id, st.ticketId || '', st.customerName || '', st.companyName || '', st.mobileNumber || '', st.email || '', st.address || '',
+                        st.printerCategory || 'Thermal Barcode Printer', st.printerBrand || '', st.printerModel || '', st.serialNumber || '', st.warranty || '', st.purchaseDate || '',
+                        st.serviceType || '', st.customerComplaint || '', st.physicalCondition || '',
+                        typeof st.accessoriesReceived === 'object' ? JSON.stringify(st.accessoriesReceived) : (st.accessoriesReceived || '[]'),
+                        typeof st.images === 'object' ? JSON.stringify(st.images) : (st.images || '[]'),
+                        st.assignedEngineer || '', st.status || 'Received', st.actualProblem || '',
+                        typeof st.diagnosticIssues === 'object' ? JSON.stringify(st.diagnosticIssues) : (st.diagnosticIssues || '[]'),
+                        typeof st.spareParts === 'object' ? JSON.stringify(st.spareParts) : (st.spareParts || '[]'),
+                        typeof st.testingChecklist === 'object' ? JSON.stringify(st.testingChecklist) : (st.testingChecklist || '[]'),
+                        st.deliveryDate || '', st.deliveryPerson || '', st.customerSignature || '', st.engineerSignature || '',
+                        st.paymentStatus || '', st.warrantyAfterService || '', st.createdAt || new Date().toISOString()
+                    ]);
+                }
+            }
+        } catch (stErr) {
+            console.error('[CloudService] ServiceTickets Sync Error:', stErr.message);
+        }
+
+        // Sync to Cloudflare KV Store
+        try {
+            await Promise.all([
+                putKVValue('service_tickets', serviceTickets || []),
+                putKVValue('assemblies', assemblies || []),
+                putKVValue('printer_models', models || []),
+                putKVValue('part_numbers', parts || []),
+                putKVValue('settings', settings || {})
+            ]);
+        } catch (kvErr) {}
+    } catch (err) {
+        console.error('[CloudService] Sync Error:', err.message);
+    }
+}
+
+export function startCloudSyncInterval(db) {
+    // Sync immediately on startup
+    syncDatabaseToCloud(db);
+
+    // Sync every 2 seconds for real-time synchronization between Cloud & EXE
+    setInterval(() => {
+        syncDatabaseToCloud(db);
+    }, 2 * 1000);
+}

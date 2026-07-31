@@ -1,0 +1,384 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Nexa";
+  src: url("/Nexa-Heavy.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nexa";
+  src: url("/Nexa-Heavy.ttf") format("truetype");
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Nexa", sans-serif;
+  --font-nulshock: "Nexa", sans-serif;
+
+  --color-primary: #45AED6;
+  --color-brand: #45AED6;
+  
+  --color-blue-50: #f0f9fd;
+  --color-blue-100: #e0f3fa;
+  --color-blue-200: #b9e6f5;
+  --color-blue-300: #7fd3ef;
+  --color-blue-400: #45AED6;
+  --color-blue-500: #45AED6;
+  --color-blue-600: #45AED6;
+  --color-blue-700: #358eb0;
+  --color-blue-800: #2c7592;
+  --color-blue-900: #286078;
+  --color-blue-950: #193e4f;
+
+  --color-violet-50: #f0f9fd;
+  --color-violet-100: #e0f3fa;
+  --color-violet-200: #b9e6f5;
+  --color-violet-300: #7fd3ef;
+  --color-violet-400: #45AED6;
+  --color-violet-500: #45AED6;
+  --color-violet-600: #45AED6;
+  --color-violet-700: #358eb0;
+  --color-violet-800: #2c7592;
+  --color-violet-900: #286078;
+
+  --color-indigo-50: #f0f9fd;
+  --color-indigo-100: #e0f3fa;
+  --color-indigo-200: #b9e6f5;
+  --color-indigo-300: #7fd3ef;
+  --color-indigo-400: #45AED6;
+  --color-indigo-500: #45AED6;
+  --color-indigo-600: #45AED6;
+  --color-indigo-700: #358eb0;
+  --color-indigo-800: #2c7592;
+
+  --color-purple-50: #f0f9fd;
+  --color-purple-100: #e0f3fa;
+  --color-purple-500: #45AED6;
+  --color-purple-600: #45AED6;
+
+  --color-teal-50: #f0f9fd;
+  --color-teal-100: #e0f3fa;
+  --color-teal-500: #45AED6;
+  --color-teal-600: #45AED6;
+
+  --color-emerald-50: #f0f9fd;
+  --color-emerald-100: #e0f3fa;
+  --color-emerald-500: #45AED6;
+  --color-emerald-600: #45AED6;
+
+  --color-sky-50: #f0f9fd;
+  --color-sky-100: #e0f3fa;
+  --color-sky-500: #45AED6;
+  --color-sky-600: #45AED6;
+
+  --color-cyan-50: #f0f9fd;
+  --color-cyan-100: #e0f3fa;
+  --color-cyan-500: #45AED6;
+  --color-cyan-600: #45AED6;
+}
+
+*, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, span, p, div, a, label {
+  font-family: "Nexa", sans-serif !important;
+}
+
+body {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+.shimmer-text {
+  color: #45AED6 !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
+}
+
+.brand-gradient-animated {
+  color: #45AED6 !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
+}
+
+/* Glassmorphism utilities could be added here or just use Tailwind utilities */
+.glass {
+  background: #ffffff;
+  border: 1px solid #45AED6;
+}
+
+@keyframes fadeInScale {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideRightFade {
+  0% {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% center;
+  }
+
+  100% {
+    background-position: 200% center;
+  }
+}
+
+@keyframes gradientShift {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes pulseGlow {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.8;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes printerVibrate {
+
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+
+  25% {
+    transform: translate(0.5px, -0.5px) rotate(0.1deg);
+  }
+
+  50% {
+    transform: translate(-0.5px, 0.5px) rotate(-0.1deg);
+  }
+
+  75% {
+    transform: translate(0.5px, 0.5px) rotate(0.1deg);
+  }
+}
+
+@keyframes labelFeed {
+  0% {
+    transform: translateY(0) scaleX(0.8);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translateY(-60px) scaleX(1);
+    opacity: 0;
+  }
+}
+
+.animate-printer-printing {
+  animation: printerVibrate 0.1s linear infinite;
+}
+
+.animate-label-feed {
+  animation: labelFeed 2s ease-in-out infinite;
+}
+
+.animate-label-feed-delayed {
+  animation: labelFeed 2s ease-in-out infinite;
+  animation-delay: 1s;
+}
+
+.animate-brand-text {
+  animation: slideRightFade 0.8s ease-out forwards;
+}
+
+.brand-pulse {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+.brand-fade-in {
+  animation: fadeInUp 0.6s ease-out forwards;
+}
+
+.brand-subtitle-fade {
+  animation: fadeInUp 0.8s ease-out 0.2s forwards;
+  opacity: 0;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #45AED6;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #358eb0;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 196 64% 55%; /* #45AED6 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 100%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 0%;
+    --accent: 196 64% 55%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 0% 0%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 196 64% 85%;
+    --input: 196 64% 85%;
+    --ring: 196 64% 55%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    border-color: #e2e8f0;
+  }
+  body {
+    background-color: #ffffff;
+    color: #000000;
+  }
+}
+
+/* Dedicated 50mm x 25mm Thermal Service Sticker Print Styles */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #service-sticker-printable, #service-sticker-printable * {
+    visibility: visible !important;
+  }
+  #service-sticker-printable {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 50mm !important;
+    height: 25mm !important;
+    max-width: 50mm !important;
+    max-height: 25mm !important;
+    border: 1px solid #000000 !important;
+    padding: 1mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 4pt !important;
+    line-height: 1.1 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    overflow: hidden !important;
+  }
+
+  /* Left Text Container */
+  #service-sticker-printable > div:first-child {
+    width: 32mm !important;
+    max-width: 32mm !important;
+  }
+
+  /* Right QR Container */
+  #service-sticker-printable > div:last-child {
+    width: 15mm !important;
+    max-width: 15mm !important;
+    padding-left: 1mm !important;
+  }
+
+  /* Right QR Image */
+  #service-sticker-printable img {
+    width: 14mm !important;
+    height: 14mm !important;
+  }
+
+  /* Text Elements Sizing */
+  #service-sticker-printable div,
+  #service-sticker-printable span,
+  #service-sticker-printable p {
+    color: #000000 !important;
+    font-weight: bold !important;
+  }
+
+  #service-sticker-printable .text-\[10px\] {
+    font-size: 5.5pt !important;
+  }
+  #service-sticker-printable .text-\[12px\] {
+    font-size: 6.8pt !important;
+  }
+  #service-sticker-printable .text-\[9px\] {
+    font-size: 4.8pt !important;
+  }
+  #service-sticker-printable .text-\[8\.5px\] {
+    font-size: 4.5pt !important;
+  }
+
+  @page {
+    size: 50mm 25mm;
+    margin: 0mm;
+  }
+}

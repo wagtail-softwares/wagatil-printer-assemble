@@ -1,0 +1,12 @@
+name = "wagtail-service"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-07-27"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wagtail-service"
+database_id = "cdb63eef-6d7f-476d-8ab9-759ba891eb00"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "wagtail-service"
