@@ -143,8 +143,11 @@ export async function executeD1Query(sql, params = []) {
     }
 }
 
+let isSyncing = false;
+
 export async function pullCloudToLocal(db) {
-    if (!db) return;
+    if (!db || isSyncing) return;
+    isSyncing = true;
     try {
         const [cloudAssRes, cloudStRes, cloudPmRes, cloudPnRes, cloudResRes, cloudOpRes, cloudEngRes, cloudSpRes] = await Promise.all([
             executeD1Query("SELECT * FROM Assemblies").catch(() => null),
@@ -158,88 +161,162 @@ export async function pullCloudToLocal(db) {
         ]);
 
         // 1. Assemblies
-        const cloudAssemblies = cloudAssRes?.result?.[0]?.results || [];
-        for (const a of cloudAssemblies) {
-            await db.run(`
-                INSERT OR REPLACE INTO Assemblies (
-                    id, slNo, printerModel, partNo, printerSerial, macId,
-                    resolution, boardSerial, bluetoothId, mrp, assembledBy, timestamp
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `, [
-                a.id, a.slNo, a.printerModel || '', a.partNo || '', a.printerSerial || '',
-                a.macId || '', a.resolution || '203 DPI', a.boardSerial || '', a.bluetoothId || '',
-                a.mrp || '', a.assembledBy || '', a.timestamp || new Date().toISOString()
-            ]).catch(() => {});
+        if (cloudAssRes && cloudAssRes.success && cloudAssRes.result?.[0]?.results) {
+            const cloudAssemblies = cloudAssRes.result[0].results;
+            const cloudIds = cloudAssemblies.map(a => a.id).filter(Boolean);
+            for (const a of cloudAssemblies) {
+                await db.run(`
+                    INSERT OR REPLACE INTO Assemblies (
+                        id, slNo, printerModel, partNo, printerSerial, macId,
+                        resolution, boardSerial, bluetoothId, mrp, assembledBy, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    a.id, a.slNo, a.printerModel || '', a.partNo || '', a.printerSerial || '',
+                    a.macId || '', a.resolution || '203 DPI', a.boardSerial || '', a.bluetoothId || '',
+                    a.mrp || '', a.assembledBy || '', a.timestamp || new Date().toISOString()
+                ]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM Assemblies WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM Assemblies").catch(() => {});
+            }
         }
 
         // 2. ServiceTickets
-        const cloudTickets = cloudStRes?.result?.[0]?.results || [];
-        for (const st of cloudTickets) {
-            await db.run(`
-                INSERT OR REPLACE INTO ServiceTickets (
-                    id, ticketId, customerName, companyName, mobileNumber, email, address,
-                    printerCategory, printerBrand, printerModel, serialNumber, warranty, purchaseDate,
-                    serviceType, customerComplaint, physicalCondition, accessoriesReceived,
-                    images, assignedEngineer, status, actualProblem, diagnosticIssues,
-                    spareParts, testingChecklist, deliveryDate, deliveryPerson,
-                    customerSignature, engineerSignature, paymentStatus, warrantyAfterService,
-                    createdAt
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `, [
-                st.id, st.ticketId || '', st.customerName || '', st.companyName || '', st.mobileNumber || '', st.email || '', st.address || '',
-                st.printerCategory || 'Thermal Barcode Printer', st.printerBrand || '', st.printerModel || '', st.serialNumber || '', st.warranty || '', st.purchaseDate || '',
-                st.serviceType || '', st.customerComplaint || '', st.physicalCondition || '',
-                typeof st.accessoriesReceived === 'object' ? JSON.stringify(st.accessoriesReceived) : (st.accessoriesReceived || '[]'),
-                typeof st.images === 'object' ? JSON.stringify(st.images) : (st.images || '[]'),
-                st.assignedEngineer || '', st.status || 'Received', st.actualProblem || '',
-                typeof st.diagnosticIssues === 'object' ? JSON.stringify(st.diagnosticIssues) : (st.diagnosticIssues || '[]'),
-                typeof st.spareParts === 'object' ? JSON.stringify(st.spareParts) : (st.spareParts || '[]'),
-                typeof st.testingChecklist === 'object' ? JSON.stringify(st.testingChecklist) : (st.testingChecklist || '{}'),
-                st.deliveryDate || '', st.deliveryPerson || '', st.customerSignature || '', st.engineerSignature || '',
-                st.paymentStatus || '', st.warrantyAfterService || '', st.createdAt || new Date().toISOString()
-            ]).catch(() => {});
+        if (cloudStRes && cloudStRes.success && cloudStRes.result?.[0]?.results) {
+            const cloudTickets = cloudStRes.result[0].results;
+            const cloudIds = cloudTickets.map(st => st.id).filter(Boolean);
+            for (const st of cloudTickets) {
+                await db.run(`
+                    INSERT OR REPLACE INTO ServiceTickets (
+                        id, ticketId, customerName, companyName, mobileNumber, email, address,
+                        printerCategory, printerBrand, printerModel, serialNumber, warranty, purchaseDate,
+                        serviceType, customerComplaint, physicalCondition, accessoriesReceived,
+                        images, assignedEngineer, status, actualProblem, diagnosticIssues,
+                        spareParts, testingChecklist, deliveryDate, deliveryPerson,
+                        customerSignature, engineerSignature, paymentStatus, warrantyAfterService,
+                        createdAt
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    st.id, st.ticketId || '', st.customerName || '', st.companyName || '', st.mobileNumber || '', st.email || '', st.address || '',
+                    st.printerCategory || 'Thermal Barcode Printer', st.printerBrand || '', st.printerModel || '', st.serialNumber || '', st.warranty || '', st.purchaseDate || '',
+                    st.serviceType || '', st.customerComplaint || '', st.physicalCondition || '',
+                    typeof st.accessoriesReceived === 'object' ? JSON.stringify(st.accessoriesReceived) : (st.accessoriesReceived || '[]'),
+                    typeof st.images === 'object' ? JSON.stringify(st.images) : (st.images || '[]'),
+                    st.assignedEngineer || '', st.status || 'Received', st.actualProblem || '',
+                    typeof st.diagnosticIssues === 'object' ? JSON.stringify(st.diagnosticIssues) : (st.diagnosticIssues || '[]'),
+                    typeof st.spareParts === 'object' ? JSON.stringify(st.spareParts) : (st.spareParts || '[]'),
+                    typeof st.testingChecklist === 'object' ? JSON.stringify(st.testingChecklist) : (st.testingChecklist || '{}'),
+                    st.deliveryDate || '', st.deliveryPerson || '', st.customerSignature || '', st.engineerSignature || '',
+                    st.paymentStatus || '', st.warrantyAfterService || '', st.createdAt || new Date().toISOString()
+                ]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM ServiceTickets").catch(() => {});
+            }
         }
 
         // 3. PrinterModels
-        const cloudModels = cloudPmRes?.result?.[0]?.results || [];
-        for (const m of cloudModels) {
-            await db.run(`INSERT OR IGNORE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]).catch(() => {});
+        if (cloudPmRes && cloudPmRes.success && cloudPmRes.result?.[0]?.results) {
+            const cloudModels = cloudPmRes.result[0].results;
+            const cloudIds = cloudModels.map(m => m.id).filter(Boolean);
+            for (const m of cloudModels) {
+                await db.run(`INSERT OR IGNORE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM PrinterModels WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM PrinterModels").catch(() => {});
+            }
         }
 
         // 4. PartNumbers
-        const cloudParts = cloudPnRes?.result?.[0]?.results || [];
-        for (const p of cloudParts) {
-            await db.run(`INSERT OR IGNORE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]).catch(() => {});
+        if (cloudPnRes && cloudPnRes.success && cloudPnRes.result?.[0]?.results) {
+            const cloudParts = cloudPnRes.result[0].results;
+            const cloudIds = cloudParts.map(p => p.id).filter(Boolean);
+            for (const p of cloudParts) {
+                await db.run(`INSERT OR IGNORE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM PartNumbers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM PartNumbers").catch(() => {});
+            }
         }
 
         // 5. Resolutions
-        const cloudRes = cloudResRes?.result?.[0]?.results || [];
-        for (const r of cloudRes) {
-            await db.run(`INSERT OR IGNORE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]).catch(() => {});
+        if (cloudResRes && cloudResRes.success && cloudResRes.result?.[0]?.results) {
+            const cloudResList = cloudResRes.result[0].results;
+            const cloudIds = cloudResList.map(r => r.id).filter(Boolean);
+            for (const r of cloudResList) {
+                await db.run(`INSERT OR IGNORE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM Resolutions WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM Resolutions").catch(() => {});
+            }
         }
 
         // 6. Operators
-        const cloudOps = cloudOpRes?.result?.[0]?.results || [];
-        for (const op of cloudOps) {
-            await db.run(`
-                INSERT OR REPLACE INTO Operators (id, name, employeeId, pin, role, isActive)
-                VALUES (?, ?, ?, ?, ?, ?)
-            `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]).catch(() => {});
+        if (cloudOpRes && cloudOpRes.success && cloudOpRes.result?.[0]?.results) {
+            const cloudOps = cloudOpRes.result[0].results;
+            const cloudIds = cloudOps.map(op => op.id).filter(Boolean);
+            for (const op of cloudOps) {
+                await db.run(`
+                    INSERT OR REPLACE INTO Operators (id, name, employeeId, pin, role, isActive)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM Operators WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM Operators").catch(() => {});
+            }
         }
 
         // 7. Engineers
-        const cloudEngs = cloudEngRes?.result?.[0]?.results || [];
-        for (const e of cloudEngs) {
-            await db.run(`INSERT OR IGNORE INTO Engineers (id, name, employeeId, mobile) VALUES (?, ?, ?, ?)`, [e.id, e.name, e.employeeId, e.mobile || '']).catch(() => {});
+        if (cloudEngRes && cloudEngRes.success && cloudEngRes.result?.[0]?.results) {
+            const cloudEngs = cloudEngRes.result[0].results;
+            const cloudIds = cloudEngs.map(e => e.id).filter(Boolean);
+            for (const e of cloudEngs) {
+                await db.run(`INSERT OR IGNORE INTO Engineers (id, name, employeeId, mobile) VALUES (?, ?, ?, ?)`, [e.id, e.name, e.employeeId, e.mobile || '']).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM Engineers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM Engineers").catch(() => {});
+            }
         }
 
         // 8. ServiceSpareParts
-        const cloudSp = cloudSpRes?.result?.[0]?.results || [];
-        for (const s of cloudSp) {
-            await db.run(`INSERT OR IGNORE INTO ServiceSpareParts (id, partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?, ?)`, [s.id, s.partNo, s.partName, s.stock || 0, s.unitCost || 0]).catch(() => {});
+        if (cloudSpRes && cloudSpRes.success && cloudSpRes.result?.[0]?.results) {
+            const cloudSp = cloudSpRes.result[0].results;
+            const cloudIds = cloudSp.map(s => s.id).filter(Boolean);
+            for (const s of cloudSp) {
+                await db.run(`INSERT OR IGNORE INTO ServiceSpareParts (id, partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?, ?)`, [s.id, s.partNo, s.partName, s.stock || 0, s.unitCost || 0]).catch(() => {});
+            }
+            if (cloudIds.length > 0) {
+                const placeholders = cloudIds.map(() => '?').join(',');
+                await db.run(`DELETE FROM ServiceSpareParts WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+            } else {
+                await db.run("DELETE FROM ServiceSpareParts").catch(() => {});
+            }
         }
     } catch (e) {
         console.error('[CloudService] Pull Error:', e.message);
+    } finally {
+        isSyncing = false;
     }
 }
 
@@ -433,8 +510,9 @@ export function startCloudSyncInterval(db) {
         syncDatabaseToCloud(db);
     });
 
-    // Real-time synchronization interval (push local additions/deletions every 3s)
-    setInterval(() => {
-        syncDatabaseToCloud(db);
-    }, 3000);
+    // Real-time bidirectional synchronization interval (pull & push every 4s)
+    setInterval(async () => {
+        await pullCloudToLocal(db);
+        await syncDatabaseToCloud(db);
+    }, 4000);
 }

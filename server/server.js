@@ -327,8 +327,8 @@ app.post('/api/assemblies/bulk', async (req, res) => {
 
 app.put('/api/assemblies/:id', async (req, res) => {
     try {
-        const id = req.params.id;
-        const existing = await db.get("SELECT * FROM Assemblies WHERE id = ?", [id]);
+        const id = decodeURIComponent(req.params.id);
+        const existing = await db.get("SELECT * FROM Assemblies WHERE id = ? OR slNo = ? OR printerSerial = ?", [id, id, id]);
         if (!existing) {
             return res.status(404).json({ message: 'Assembly record not found' });
         }
@@ -357,14 +357,14 @@ app.put('/api/assemblies/:id', async (req, res) => {
                 bluetoothId = ?,
                 mrp = ?,
                 assembledBy = ?
-            WHERE id = ?
+            WHERE id = ? OR slNo = ? OR printerSerial = ?
         `, [
             slNo, printerModel, partNo, printerSerial, macId,
             resolution, boardSerial, bluetoothId, mrp, assembledBy,
-            id
+            existing.id, existing.id, existing.id
         ]);
 
-        const updated = await db.get("SELECT * FROM Assemblies WHERE id = ?", [id]);
+        const updated = await db.get("SELECT * FROM Assemblies WHERE id = ?", [existing.id]);
         syncDatabaseToCloud(db);
         res.json(mapRow(updated));
     } catch (err) {
@@ -375,7 +375,8 @@ app.put('/api/assemblies/:id', async (req, res) => {
 
 app.delete('/api/assemblies/:id', async (req, res) => {
     try {
-        await db.run("DELETE FROM Assemblies WHERE id = ?", [req.params.id]);
+        const id = decodeURIComponent(req.params.id);
+        await db.run("DELETE FROM Assemblies WHERE id = ? OR slNo = ? OR printerSerial = ?", [id, id, id]);
         syncDatabaseToCloud(db);
         res.json({ message: 'Deleted' });
     } catch (err) {

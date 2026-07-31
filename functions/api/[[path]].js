@@ -113,43 +113,46 @@ export async function onRequest(context) {
 
         // --- 4. UPDATE ASSEMBLY ---
         if (cleanPath.includes('/assemblies/') && method === 'PUT') {
-            const id = rawPath.split('/').pop();
+            const id = decodeURIComponent(rawPath.split('/assemblies/')[1]);
             const data = await request.json().catch(() => ({}));
             
-            const { results: existingRows } = await env.DB.prepare("SELECT * FROM Assemblies WHERE id = ?").bind(id).all();
-            const existing = existingRows && existingRows[0] ? existingRows[0] : {};
+            const { results: existingRows } = await env.DB.prepare("SELECT * FROM Assemblies WHERE id = ? OR slNo = ? OR printerSerial = ?").bind(id, id, id).all();
+            const existing = existingRows && existingRows[0] ? existingRows[0] : null;
+            if (!existing) {
+                return new Response(JSON.stringify({ message: 'Assembly record not found' }), { status: 404, headers: corsHeaders });
+            }
 
-            const slNo = data.slNo !== undefined ? data.slNo : (existing.slNo || 0);
-            const printerModel = data.printerModel !== undefined ? data.printerModel : (existing.printerModel || '');
-            const partNo = data.partNo !== undefined ? data.partNo : (existing.partNo || '');
-            const printerSerial = data.printerSerial !== undefined ? data.printerSerial : (existing.printerSerial || '');
-            const macId = data.macId !== undefined ? data.macId : (existing.macId || '');
-            const resolution = data.resolution !== undefined ? data.resolution : (existing.resolution || '203 DPI');
-            const boardSerial = data.boardSerial !== undefined ? data.boardSerial : (existing.boardSerial || '');
-            const bluetoothId = data.bluetoothId !== undefined ? data.bluetoothId : (existing.bluetoothId || '');
-            const mrp = data.mrp !== undefined ? data.mrp : (existing.mrp || '');
-            const assembledBy = data.assembledBy !== undefined ? data.assembledBy : (existing.assembledBy || '');
+            const slNo = data.slNo !== undefined ? data.slNo : existing.slNo;
+            const printerModel = data.printerModel !== undefined ? data.printerModel : existing.printerModel;
+            const partNo = data.partNo !== undefined ? data.partNo : existing.partNo;
+            const printerSerial = data.printerSerial !== undefined ? data.printerSerial : existing.printerSerial;
+            const macId = data.macId !== undefined ? data.macId : existing.macId;
+            const resolution = data.resolution !== undefined ? data.resolution : existing.resolution;
+            const boardSerial = data.boardSerial !== undefined ? data.boardSerial : existing.boardSerial;
+            const bluetoothId = data.bluetoothId !== undefined ? data.bluetoothId : existing.bluetoothId;
+            const mrp = data.mrp !== undefined ? data.mrp : existing.mrp;
+            const assembledBy = data.assembledBy !== undefined ? data.assembledBy : existing.assembledBy;
 
             await env.DB.prepare(`
                 UPDATE Assemblies SET
                     slNo = ?, printerModel = ?, partNo = ?, printerSerial = ?,
                     macId = ?, resolution = ?, boardSerial = ?, bluetoothId = ?,
                     mrp = ?, assembledBy = ?
-                WHERE id = ?
+                WHERE id = ? OR slNo = ? OR printerSerial = ?
             `).bind(
                 slNo, printerModel, partNo, printerSerial,
                 macId, resolution, boardSerial, bluetoothId,
-                mrp, assembledBy, id
+                mrp, assembledBy, existing.id, existing.id, existing.id
             ).run();
 
-            const { results: updated } = await env.DB.prepare("SELECT * FROM Assemblies WHERE id = ?").bind(id).all();
-            return new Response(JSON.stringify(updated[0] || { id, ...data }), { headers: corsHeaders });
+            const { results: updated } = await env.DB.prepare("SELECT * FROM Assemblies WHERE id = ?").bind(existing.id).all();
+            return new Response(JSON.stringify(updated[0] || { id: existing.id, ...data }), { headers: corsHeaders });
         }
 
         // --- 5. DELETE ASSEMBLY ---
         if (cleanPath.includes('/assemblies/') && method === 'DELETE') {
-            const id = rawPath.split('/').pop();
-            await env.DB.prepare("DELETE FROM Assemblies WHERE id = ?").bind(id).run();
+            const id = decodeURIComponent(rawPath.split('/assemblies/')[1]);
+            await env.DB.prepare("DELETE FROM Assemblies WHERE id = ? OR slNo = ? OR printerSerial = ?").bind(id, id, id).run();
             return new Response(JSON.stringify({ message: 'Deleted' }), { headers: corsHeaders });
         }
 
