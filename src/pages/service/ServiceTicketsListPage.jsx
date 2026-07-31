@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
-    ClipboardList, PlusCircle, Search, Filter, Eye, RefreshCw, ChevronRight, Phone, Printer, QrCode, ScanLine 
+    ClipboardList, PlusCircle, Search, Filter, Eye, RefreshCw, ChevronRight, Phone, Printer, QrCode, ScanLine, Trash2 
 } from 'lucide-react';
 import { getApiUrl } from '../../utils/printService';
 
@@ -291,13 +291,33 @@ export default function ServiceTicketsListPage() {
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 text-right">
-                                            <Link
-                                                to={`/service/tickets/${t.id}`}
-                                                className="px-3.5 py-1.5 bg-blue-600 text-white hover:bg-blue-700 font-bold text-[11px] rounded-xl shadow-md transition-all inline-flex items-center gap-1"
-                                            >
-                                                <Eye className="w-3.5 h-3.5" />
-                                                <span>Manage</span>
-                                            </Link>
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <Link
+                                                    to={`/service/tickets/${t.id}`}
+                                                    className="px-3.5 py-1.5 bg-blue-600 text-white hover:bg-blue-700 font-bold text-[11px] rounded-xl shadow-md transition-all inline-flex items-center gap-1"
+                                                >
+                                                    <Eye className="w-3.5 h-3.5" />
+                                                    <span>Manage</span>
+                                                </Link>
+                                                <button
+                                                    onClick={async () => {
+                                                        if (window.confirm(`Are you sure you want to delete Ticket ${t.ticketId || t.id}?`)) {
+                                                            try {
+                                                                const res = await fetch(`${getApiUrl()}/service/tickets/${t.id}`, { method: 'DELETE' });
+                                                                if (res.ok) {
+                                                                    setTickets(prev => prev.filter(item => item.id !== t.id && item.ticketId !== t.ticketId));
+                                                                }
+                                                            } catch (err) {
+                                                                console.error('Error deleting ticket:', err);
+                                                            }
+                                                        }
+                                                    }}
+                                                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                                                    title="Delete Ticket"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))

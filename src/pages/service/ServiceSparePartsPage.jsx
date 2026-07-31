@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HardDrive, PlusCircle, RefreshCw, Package, Tag } from 'lucide-react';
+import { HardDrive, PlusCircle, RefreshCw, Package, Tag, Trash2 } from 'lucide-react';
 import { getApiUrl } from '../../utils/printService';
 
 export default function ServiceSparePartsPage() {
@@ -88,16 +88,17 @@ export default function ServiceSparePartsPage() {
                                 <th className="py-3 px-4">Part Number</th>
                                 <th className="py-3 px-4">Part Name</th>
                                 <th className="py-3 px-4 text-center">Available Stock</th>
+                                <th className="py-3 px-4 text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50 text-xs">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="3" className="text-center py-8 text-gray-400">Loading inventory...</td>
+                                    <td colSpan="4" className="text-center py-8 text-gray-400">Loading inventory...</td>
                                 </tr>
                             ) : spareParts.length === 0 ? (
                                 <tr>
-                                    <td colSpan="3" className="text-center py-8 text-gray-400">No spare parts in inventory.</td>
+                                    <td colSpan="4" className="text-center py-8 text-gray-400">No spare parts in inventory.</td>
                                 </tr>
                             ) : (
                                 spareParts.map((p) => (
@@ -110,6 +111,27 @@ export default function ServiceSparePartsPage() {
                                             }`}>
                                                 {p.stock} Units
                                             </span>
+                                        </td>
+                                        <td className="py-3 px-4 text-right">
+                                            <button
+                                                onClick={async () => {
+                                                    if (window.confirm(`Are you sure you want to delete spare part ${p.partName || p.partNo}?`)) {
+                                                        try {
+                                                            const res = await fetch(`${getApiUrl()}/service/spare-parts/${p.id}`, { method: 'DELETE' });
+                                                            if (res.ok) {
+                                                                const updated = await res.json();
+                                                                setSpareParts(updated);
+                                                            }
+                                                        } catch (err) {
+                                                            console.error('Error deleting spare part:', err);
+                                                        }
+                                                    }
+                                                }}
+                                                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                                                title="Delete Spare Part"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
                                         </td>
                                     </tr>
                                 ))

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserCheck, PlusCircle, RefreshCw, User, Phone, Shield } from 'lucide-react';
+import { UserCheck, PlusCircle, RefreshCw, User, Phone, Shield, Trash2 } from 'lucide-react';
 import { getApiUrl } from '../../utils/printService';
 
 export default function ServiceEngineersPage() {
@@ -83,14 +83,35 @@ export default function ServiceEngineersPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {engineers.map((eng) => (
                     <div key={eng.id} className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-3 relative overflow-hidden group">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 text-white font-black flex items-center justify-center text-sm shadow-md">
-                                {eng.name.charAt(0)}
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 text-white font-black flex items-center justify-center text-sm shadow-md">
+                                    {eng.name.charAt(0)}
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-sm text-gray-900">{eng.name}</h3>
+                                    <p className="text-[10px] font-mono font-bold text-blue-600">ID: {eng.employeeId}</p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="font-bold text-sm text-gray-900">{eng.name}</h3>
-                                <p className="text-[10px] font-mono font-bold text-blue-600">ID: {eng.employeeId}</p>
-                            </div>
+                            <button
+                                onClick={async () => {
+                                    if (window.confirm(`Are you sure you want to delete engineer ${eng.name}?`)) {
+                                        try {
+                                            const res = await fetch(`${getApiUrl()}/service/engineers/${eng.id}`, { method: 'DELETE' });
+                                            if (res.ok) {
+                                                const updated = await res.json();
+                                                setEngineers(updated);
+                                            }
+                                        } catch (err) {
+                                            console.error('Error deleting engineer:', err);
+                                        }
+                                    }
+                                }}
+                                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                                title="Delete Engineer"
+                            >
+                                <Trash2 className="w-4 h-4" />
+                            </button>
                         </div>
 
                         <div className="text-xs text-gray-500 flex items-center gap-1.5 pt-2 border-t border-gray-50">

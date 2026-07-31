@@ -214,8 +214,8 @@ const OperatorsPage = () => {
                                         </td>
                                         <td className="px-4 py-4 text-center">
                                             <button
-                                                onClick={() => handleDeleteOperator(op._id, op.name)}
-                                                disabled={op.name === 'Admin' || op.name === currentUser.name}
+                                                onClick={() => handleDeleteOperator(op._id || op.id, op.name)}
+                                                disabled={op.name === 'Admin' || op.name === currentUser?.name}
                                                 className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-0"
                                                 title="Delete Operator"
                                             >

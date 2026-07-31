@@ -185,7 +185,11 @@ export const useAssemblyData = () => {
                 method: 'DELETE'
             });
             if (response.ok) {
-                setAssemblies(prev => prev.filter(a => a._id !== id && a.id !== id));
+                setAssemblies(prev => {
+                    const filtered = prev.filter(a => String(a._id) !== String(id) && String(a.id) !== String(id));
+                    try { localStorage.setItem('CACHE_ASSEMBLIES', JSON.stringify(filtered)); } catch (e) {}
+                    return filtered;
+                });
                 return true;
             }
         } catch (error) {
