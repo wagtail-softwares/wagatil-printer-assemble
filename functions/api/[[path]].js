@@ -540,7 +540,7 @@ export async function onRequest(context) {
             return new Response(JSON.stringify({ success: true, message: 'Template deleted' }), { headers: corsHeaders });
         }
 
-        if ((cleanPath.includes('/download/installer') || cleanPath.includes('/download/exe') || cleanPath.includes('/download/app')) && method === 'GET') {
+        if ((cleanPath.includes('/download/installer') || cleanPath.includes('/download/exe') || cleanPath.includes('/download/app')) && (method === 'GET' || method === 'HEAD')) {
             if (env.BUCKET && typeof env.BUCKET.get === 'function') {
                 try {
                     const part1 = await env.BUCKET.get('downloads/installer_part1.bin');
