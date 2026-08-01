@@ -543,45 +543,15 @@ export async function onRequest(context) {
         if ((cleanPath.includes('/download/installer') || cleanPath.includes('/download/exe') || cleanPath.includes('/download/app')) && (method === 'GET' || method === 'HEAD')) {
             if (env.BUCKET && typeof env.BUCKET.get === 'function') {
                 try {
-                    const part1 = await env.BUCKET.get('downloads/installer_part1.bin');
-                    const part2 = await env.BUCKET.get('downloads/installer_part2.bin');
-                    if (part1 && part2) {
-                        const { readable, writable } = new TransformStream();
-                        
-                        (async () => {
-                            try {
-                                await part1.body.pipeTo(writable, { preventClose: true });
-                                await part2.body.pipeTo(writable);
-                            } catch (err) {
-                                console.error('Streaming installer parts error:', err);
-                            }
-                        })();
-
-                        const headers = new Headers(corsHeaders);
-                        headers.set('Content-Type', 'application/octet-stream');
-                        headers.set('Content-Disposition', 'attachment; filename="Wagtail_Hub_Setup.exe"');
-                        const totalSize = (part1.size || 0) + (part2.size || 0);
-                        if (totalSize > 0) {
-                            headers.set('Content-Length', String(totalSize));
-                        }
-                        return new Response(readable, { headers });
-                    }
-
-                    let object = await env.BUCKET.get('downloads/Wagtail_Hub_Setup.exe');
-                    if (!object) {
-                        object = await env.BUCKET.get('downloads/Wagtail_Hub_Setup.zip');
-                        if (object) {
-                            const headers = new Headers(corsHeaders);
-                            if (typeof object.writeHttpMetadata === 'function') object.writeHttpMetadata(headers);
-                            headers.set('Content-Type', 'application/zip');
-                            headers.set('Content-Disposition', 'attachment; filename="Wagtail_Hub_Setup.zip"');
-                            return new Response(object.body, { headers });
-                        }
-                    } else {
+                    const object = await env.BUCKET.get('downloads/Wagtail_Hub_Setup.exe');
+                    if (object) {
                         const headers = new Headers(corsHeaders);
                         if (typeof object.writeHttpMetadata === 'function') object.writeHttpMetadata(headers);
                         headers.set('Content-Type', 'application/octet-stream');
                         headers.set('Content-Disposition', 'attachment; filename="Wagtail_Hub_Setup.exe"');
+                        if (object.size) {
+                            headers.set('Content-Length', String(object.size));
+                        }
                         return new Response(object.body, { headers });
                     }
                 } catch (e) {
