@@ -135,9 +135,18 @@ export const useAssemblyData = () => {
                 body: JSON.stringify(data)
             });
             if (response.ok) {
-                const saved = await response.json();
-                setAssemblies(prev => [saved, ...prev]);
-                setNextSlNo(prev => prev + 1);
+                const savedRaw = await response.json();
+                const saved = {
+                    ...savedRaw,
+                    _id: String(savedRaw._id || savedRaw.id || Date.now()),
+                    id: savedRaw.id || savedRaw._id
+                };
+                setAssemblies(prev => {
+                    const updated = [saved, ...prev];
+                    try { localStorage.setItem('CACHE_ASSEMBLIES', JSON.stringify(updated)); } catch (e) {}
+                    return updated;
+                });
+                setNextSlNo(prev => Math.max(prev + 1, (saved.slNo || 0) + 1));
                 return saved;
             }
         } catch (error) {

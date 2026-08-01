@@ -175,6 +175,12 @@ const ReportsPage = () => {
         }
     };
 
+    useEffect(() => {
+        if (refreshData) {
+            refreshData(true);
+        }
+    }, [refreshData]);
+
     if (loading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] text-gray-400">
@@ -185,12 +191,17 @@ const ReportsPage = () => {
     }
 
     const filteredAssemblies = assemblies.filter((item) => {
-        const term = searchTerm.toLowerCase();
+        if (!item) return false;
+        if (!searchTerm || !searchTerm.trim()) return true;
+        const term = searchTerm.toLowerCase().trim();
         return (
-            (item.printerSerial && item.printerSerial.toLowerCase().includes(term)) ||
-            (item.macId && item.macId.toLowerCase().includes(term)) ||
-            (item.printerModel && item.printerModel.toLowerCase().includes(term)) ||
-            (item.boardSerial && item.boardSerial.toLowerCase().includes(term))
+            (item.printerSerial && String(item.printerSerial).toLowerCase().includes(term)) ||
+            (item.macId && String(item.macId).toLowerCase().includes(term)) ||
+            (item.printerModel && String(item.printerModel).toLowerCase().includes(term)) ||
+            (item.partNo && String(item.partNo).toLowerCase().includes(term)) ||
+            (item.boardSerial && String(item.boardSerial).toLowerCase().includes(term)) ||
+            (item.assembledBy && String(item.assembledBy).toLowerCase().includes(term)) ||
+            (item.slNo && String(item.slNo).includes(term))
         );
     });
 
