@@ -330,21 +330,21 @@ export async function onRequest(context) {
             let counter = 1;
             let autoTicketId = `WAG-${yearStr}-${monthStr}-${String(counter).padStart(3, '0')}`;
             const { results: existing } = await env.DB.prepare("SELECT id FROM ServiceTickets WHERE ticketId = ?").bind(autoTicketId).all();
-            let checkCount = existing.length;
+            let checkCount = existing ? existing.length : 0;
             while (checkCount > 0) {
                 counter++;
                 autoTicketId = `WAG-${yearStr}-${monthStr}-${String(counter).padStart(3, '0')}`;
                 const { results: eCheck } = await env.DB.prepare("SELECT id FROM ServiceTickets WHERE ticketId = ?").bind(autoTicketId).all();
-                checkCount = eCheck.length;
+                checkCount = eCheck ? eCheck.length : 0;
             }
 
-            const res = await env.DB.prepare(`
+            await env.DB.prepare(`
                 INSERT INTO ServiceTickets (
                     ticketId, customerName, companyName, mobileNumber, email, address,
                     printerCategory, printerBrand, printerModel, serialNumber, warranty, purchaseDate,
                     serviceType, customerComplaint, physicalCondition, accessoriesReceived,
-                    images, assignedEngineer, status, createdAt
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+                    images, assignedEngineer, status, receivedDate, createdAt
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
             `).bind(
                 autoTicketId, data.customerName || 'Walk-in Customer', data.companyName || '', data.mobileNumber || '', data.email || '', data.address || '',
                 data.printerCategory || 'Thermal Barcode Printer', data.printerBrand || 'WAGTAIL', data.printerModel || '', data.serialNumber || '', data.warranty || 'No', data.purchaseDate || '',
@@ -354,8 +354,8 @@ export async function onRequest(context) {
                 data.assignedEngineer || '', 'Received'
             ).run();
 
-            const { results: newTicket } = await env.DB.prepare("SELECT * FROM ServiceTickets WHERE id = ?").bind(res.meta.last_row_id).all();
-            return new Response(JSON.stringify(newTicket[0]), { status: 201, headers: corsHeaders });
+            const { results: newTicket } = await env.DB.prepare("SELECT * FROM ServiceTickets WHERE ticketId = ?").bind(autoTicketId).all();
+            return new Response(JSON.stringify(newTicket && newTicket[0] ? newTicket[0] : { ticketId: autoTicketId }), { status: 201, headers: corsHeaders });
         }
 
         // --- 11. GET SINGLE SERVICE TICKET ---

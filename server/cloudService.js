@@ -386,10 +386,10 @@ export async function syncDatabaseToCloud(db) {
                 ]);
             }
             const stIds = serviceTickets.map(s => s.id).filter(Boolean);
-            const placeholders = stIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, stIds);
-        } else {
-            await executeD1Query("DELETE FROM ServiceTickets");
+            if (stIds.length > 0) {
+                const placeholders = stIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, stIds);
+            }
         }
 
         // 3. Sync PrinterModels & Handle Deletions
@@ -398,10 +398,10 @@ export async function syncDatabaseToCloud(db) {
                 await executeD1Query(`INSERT OR REPLACE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]);
             }
             const modelIds = models.map(m => m.id).filter(Boolean);
-            const placeholders = modelIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM PrinterModels WHERE id NOT IN (${placeholders})`, modelIds);
-        } else {
-            await executeD1Query("DELETE FROM PrinterModels");
+            if (modelIds.length > 0) {
+                const placeholders = modelIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM PrinterModels WHERE id NOT IN (${placeholders})`, modelIds);
+            }
         }
 
         // 4. Sync PartNumbers & Handle Deletions
@@ -410,10 +410,10 @@ export async function syncDatabaseToCloud(db) {
                 await executeD1Query(`INSERT OR REPLACE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]);
             }
             const partIds = parts.map(p => p.id).filter(Boolean);
-            const placeholders = partIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM PartNumbers WHERE id NOT IN (${placeholders})`, partIds);
-        } else {
-            await executeD1Query("DELETE FROM PartNumbers");
+            if (partIds.length > 0) {
+                const placeholders = partIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM PartNumbers WHERE id NOT IN (${placeholders})`, partIds);
+            }
         }
 
         // 5. Sync Resolutions & Handle Deletions
@@ -422,10 +422,10 @@ export async function syncDatabaseToCloud(db) {
                 await executeD1Query(`INSERT OR REPLACE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]);
             }
             const resIds = res.map(r => r.id).filter(Boolean);
-            const placeholders = resIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM Resolutions WHERE id NOT IN (${placeholders})`, resIds);
-        } else {
-            await executeD1Query("DELETE FROM Resolutions");
+            if (resIds.length > 0) {
+                const placeholders = resIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM Resolutions WHERE id NOT IN (${placeholders})`, resIds);
+            }
         }
 
         // 6. Sync Operators & Handle Deletions
@@ -437,10 +437,10 @@ export async function syncDatabaseToCloud(db) {
                 `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]);
             }
             const opIds = operators.map(op => op.id).filter(Boolean);
-            const placeholders = opIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM Operators WHERE id NOT IN (${placeholders})`, opIds);
-        } else {
-            await executeD1Query("DELETE FROM Operators");
+            if (opIds.length > 0) {
+                const placeholders = opIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM Operators WHERE id NOT IN (${placeholders})`, opIds);
+            }
         }
 
         // 7. Sync Engineers & Handle Deletions
@@ -452,10 +452,10 @@ export async function syncDatabaseToCloud(db) {
                 `, [e.id, e.name, e.employeeId, e.mobile || '']);
             }
             const engIds = engineers.map(e => e.id).filter(Boolean);
-            const placeholders = engIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM Engineers WHERE id NOT IN (${placeholders})`, engIds);
-        } else {
-            await executeD1Query("DELETE FROM Engineers");
+            if (engIds.length > 0) {
+                const placeholders = engIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM Engineers WHERE id NOT IN (${placeholders})`, engIds);
+            }
         }
 
         // 8. Sync ServiceSpareParts & Handle Deletions
@@ -467,10 +467,10 @@ export async function syncDatabaseToCloud(db) {
                 `, [s.id, s.partNo, s.partName, s.stock || 0, s.unitCost || 0]);
             }
             const spIds = spareParts.map(s => s.id).filter(Boolean);
-            const placeholders = spIds.map(() => '?').join(',');
-            await executeD1Query(`DELETE FROM ServiceSpareParts WHERE id NOT IN (${placeholders})`, spIds);
-        } else {
-            await executeD1Query("DELETE FROM ServiceSpareParts");
+            if (spIds.length > 0) {
+                const placeholders = spIds.map(() => '?').join(',');
+                await executeD1Query(`DELETE FROM ServiceSpareParts WHERE id NOT IN (${placeholders})`, spIds);
+            }
         }
 
         // 9. Sync Settings
