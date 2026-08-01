@@ -75,44 +75,39 @@ const PopupModal = ({ state, onClose }) => {
     const renderIcon = () => {
         switch (type) {
             case 'success':
-                return (
-                    <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10">
-                        <CheckCircle2 className="w-8 h-8" />
-                    </div>
-                );
             case 'save':
                 return (
-                    <div className="w-14 h-14 rounded-full bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-lg shadow-cyan-500/10">
-                        <Save className="w-8 h-8" />
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm">
+                        <CheckCircle2 className="w-8 h-8" />
                     </div>
                 );
             case 'upload':
                 return (
-                    <div className="w-14 h-14 rounded-full bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-lg shadow-indigo-500/10">
+                    <div className="w-14 h-14 rounded-2xl bg-[#45AED6]/15 border border-[#45AED6]/30 flex items-center justify-center text-[#45AED6] shadow-sm">
                         <UploadCloud className="w-8 h-8" />
                     </div>
                 );
             case 'delete':
                 return (
-                    <div className="w-14 h-14 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shadow-lg shadow-rose-500/10">
+                    <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shadow-sm">
                         <Trash2 className="w-8 h-8" />
                     </div>
                 );
             case 'error':
                 return (
-                    <div className="w-14 h-14 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shadow-lg shadow-rose-500/10">
+                    <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shadow-sm">
                         <AlertCircle className="w-8 h-8" />
                     </div>
                 );
             case 'warning':
                 return (
-                    <div className="w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-lg shadow-amber-500/10">
+                    <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shadow-sm">
                         <AlertTriangle className="w-8 h-8" />
                     </div>
                 );
             default:
                 return (
-                    <div className="w-14 h-14 rounded-full bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-lg shadow-cyan-500/10">
+                    <div className="w-14 h-14 rounded-2xl bg-[#45AED6]/15 border border-[#45AED6]/30 flex items-center justify-center text-[#45AED6] shadow-sm">
                         <Info className="w-8 h-8" />
                     </div>
                 );
@@ -121,15 +116,12 @@ const PopupModal = ({ state, onClose }) => {
 
     const getConfirmButtonStyle = () => {
         if (type === 'delete' || type === 'error') {
-            return 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-lg shadow-rose-600/25 border border-rose-500/40';
+            return 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-lg shadow-rose-500/25 border border-rose-500/30';
         }
-        if (type === 'success' || type === 'upload' || type === 'save') {
-            return 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-600/25 border border-emerald-500/40';
+        if (type === 'success') {
+            return 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/25 border border-emerald-500/30';
         }
-        if (type === 'warning') {
-            return 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white shadow-lg shadow-amber-600/25 border border-amber-500/40';
-        }
-        return 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-lg shadow-cyan-600/25 border border-cyan-500/40';
+        return 'bg-[#45AED6] hover:bg-[#389ec7] text-white shadow-lg shadow-[#45AED6]/30 border border-[#45AED6]/40';
     };
 
     return (
@@ -140,58 +132,58 @@ const PopupModal = ({ state, onClose }) => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => onClose(false)}
-                className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
+                className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
             />
 
-            {/* Modal Box */}
+            {/* Modal Box - App Theme: White & #45AED6 */}
             <motion.div
-                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                initial={{ opacity: 0, scale: 0.92, y: 15 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                className="relative w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-10"
+                exit={{ opacity: 0, scale: 0.92, y: 15 }}
+                transition={{ type: 'spring', damping: 26, stiffness: 360 }}
+                className="relative w-full max-w-md bg-white border border-gray-100 rounded-3xl shadow-2xl overflow-hidden z-10"
             >
-                {/* Header Glow */}
-                <div className={`absolute top-0 left-0 right-0 h-1.5 ${
-                    type === 'delete' || type === 'error' ? 'bg-gradient-to-r from-rose-500 via-red-500 to-rose-500' :
-                    type === 'success' || type === 'upload' || type === 'save' ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500' :
-                    type === 'warning' ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500' :
-                    'bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500'
+                {/* Header Accent Bar */}
+                <div className={`absolute top-0 left-0 right-0 h-2 ${
+                    type === 'delete' || type === 'error' ? 'bg-gradient-to-r from-rose-500 to-red-500' :
+                    type === 'warning' ? 'bg-gradient-to-r from-amber-500 to-orange-500' :
+                    type === 'success' ? 'bg-gradient-to-r from-emerald-500 to-teal-500' :
+                    'bg-gradient-to-r from-[#45AED6] via-sky-400 to-[#45AED6]'
                 }`} />
 
                 {/* Close Button */}
                 <button
                     onClick={() => onClose(false)}
-                    className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
+                    className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1.5 rounded-xl hover:bg-gray-100 transition-colors"
                 >
                     <X className="w-5 h-5" />
                 </button>
 
-                <div className="p-6 sm:p-7 flex flex-col items-center text-center">
+                <div className="p-7 sm:p-8 flex flex-col items-center text-center">
                     {/* Icon */}
                     <div className="mb-4">
                         {renderIcon()}
                     </div>
 
                     {/* Title */}
-                    <h3 className="text-xl font-bold text-slate-100 mb-2">
+                    <h3 className="text-xl font-black text-gray-900 mb-2 tracking-tight">
                         {title}
                     </h3>
 
                     {/* Message */}
                     {message && (
-                        <p className="text-sm text-slate-300 leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap px-2">
+                        <p className="text-sm font-medium text-gray-600 leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap px-2">
                             {message}
                         </p>
                     )}
 
                     {/* Buttons */}
-                    <div className="mt-7 flex items-center justify-center gap-3 w-full">
+                    <div className="mt-8 flex items-center justify-center gap-3 w-full">
                         {mode === 'confirm' && (
                             <button
                                 type="button"
                                 onClick={() => onClose(false)}
-                                className="flex-1 px-5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700/80 text-slate-300 font-semibold text-sm transition-all duration-200"
+                                className="flex-1 px-5 py-2.5 rounded-2xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold text-sm transition-all duration-200 shadow-sm"
                             >
                                 {cancelText}
                             </button>
@@ -199,7 +191,7 @@ const PopupModal = ({ state, onClose }) => {
                         <button
                             type="button"
                             onClick={() => onClose(true)}
-                            className={`${mode === 'confirm' ? 'flex-1' : 'w-full max-w-[200px]'} px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 ${getConfirmButtonStyle()}`}
+                            className={`${mode === 'confirm' ? 'flex-1' : 'w-full max-w-[220px]'} px-5 py-2.5 rounded-2xl font-bold text-sm transition-all duration-200 ${getConfirmButtonStyle()}`}
                         >
                             {confirmText}
                         </button>
