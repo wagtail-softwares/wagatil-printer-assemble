@@ -537,6 +537,9 @@ export async function onRequest(context) {
                 await env.DB.prepare("UPDATE Settings SET printerTemplate = ?, boxTemplate = ? WHERE id = ?").bind(pTmpl, bTmpl, s.id).run();
             }
 
+            return new Response(JSON.stringify({ success: true, message: 'Template deleted' }), { headers: corsHeaders });
+        }
+
         if ((cleanPath.includes('/download/installer') || cleanPath.includes('/download/exe') || cleanPath.includes('/download/app')) && method === 'GET') {
             if (env.BUCKET && typeof env.BUCKET.get === 'function') {
                 try {
