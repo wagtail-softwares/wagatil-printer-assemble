@@ -13,7 +13,7 @@ export default function ModuleSelectionPage() {
             <header className="flex items-center justify-between z-20 w-full">
                 {/* Download Exe Button - Left Header */}
                 <a
-                    href="/downloads/Wagtail_Hub_Setup.exe"
+                    href="https://wagtail-service.pages.dev/api/download/installer"
                     download="Wagtail_Hub_Setup.exe"
                     className="flex items-center gap-2.5 bg-[#45AED6] text-white font-bold px-4 py-2.5 rounded-2xl shadow-md hover:bg-[#358eb0] transition-all text-xs border border-[#45AED6] hover:scale-105 active:scale-95"
                     title="Download Windows Desktop Executable (.exe)"
@@ -88,7 +88,7 @@ export default function ModuleSelectionPage() {
                 {/* DESKTOP APP DOWNLOAD BANNER */}
                 <div className="pt-2">
                     <a
-                        href="/downloads/Wagtail_Hub_Setup.exe"
+                        href="https://wagtail-service.pages.dev/api/download/installer"
                         download="Wagtail_Hub_Setup.exe"
                         className="group inline-flex items-center gap-4 bg-white border-2 border-[#45AED6] hover:bg-[#45AED6] px-6 py-3.5 rounded-2xl shadow-md transition-all hover:scale-[1.02]"
                     >

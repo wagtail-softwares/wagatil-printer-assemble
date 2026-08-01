@@ -537,7 +537,55 @@ export async function onRequest(context) {
                 await env.DB.prepare("UPDATE Settings SET printerTemplate = ?, boxTemplate = ? WHERE id = ?").bind(pTmpl, bTmpl, s.id).run();
             }
 
-            return new Response(JSON.stringify({ success: true, message: 'Template deleted' }), { headers: corsHeaders });
+        if ((cleanPath.includes('/download/installer') || cleanPath.includes('/download/exe') || cleanPath.includes('/download/app')) && method === 'GET') {
+            if (env.BUCKET && typeof env.BUCKET.get === 'function') {
+                try {
+                    const part1 = await env.BUCKET.get('downloads/installer_part1.bin');
+                    const part2 = await env.BUCKET.get('downloads/installer_part2.bin');
+                    if (part1 && part2) {
+                        const { readable, writable } = new TransformStream();
+                        
+                        (async () => {
+                            try {
+                                await part1.body.pipeTo(writable, { preventClose: true });
+                                await part2.body.pipeTo(writable);
+                            } catch (err) {
+                                console.error('Streaming installer parts error:', err);
+                            }
+                        })();
+
+                        const headers = new Headers(corsHeaders);
+                        headers.set('Content-Type', 'application/octet-stream');
+                        headers.set('Content-Disposition', 'attachment; filename="Wagtail_Hub_Setup.exe"');
+                        const totalSize = (part1.size || 0) + (part2.size || 0);
+                        if (totalSize > 0) {
+                            headers.set('Content-Length', String(totalSize));
+                        }
+                        return new Response(readable, { headers });
+                    }
+
+                    let object = await env.BUCKET.get('downloads/Wagtail_Hub_Setup.exe');
+                    if (!object) {
+                        object = await env.BUCKET.get('downloads/Wagtail_Hub_Setup.zip');
+                        if (object) {
+                            const headers = new Headers(corsHeaders);
+                            if (typeof object.writeHttpMetadata === 'function') object.writeHttpMetadata(headers);
+                            headers.set('Content-Type', 'application/zip');
+                            headers.set('Content-Disposition', 'attachment; filename="Wagtail_Hub_Setup.zip"');
+                            return new Response(object.body, { headers });
+                        }
+                    } else {
+                        const headers = new Headers(corsHeaders);
+                        if (typeof object.writeHttpMetadata === 'function') object.writeHttpMetadata(headers);
+                        headers.set('Content-Type', 'application/octet-stream');
+                        headers.set('Content-Disposition', 'attachment; filename="Wagtail_Hub_Setup.exe"');
+                        return new Response(object.body, { headers });
+                    }
+                } catch (e) {
+                    console.error('Error fetching installer from R2:', e.message);
+                }
+            }
+            return new Response('Installer object not found in R2 bucket', { status: 404, headers: corsHeaders });
         }
 
         if ((cleanPath.includes('/templates/file/') || cleanPath.includes('/templates/raw/')) && method === 'GET') {
