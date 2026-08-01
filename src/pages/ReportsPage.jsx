@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAssemblyData } from '../hooks/useAssemblyData';
 import { usePopup } from '../context/PopupContext';
 import { exportToCsv } from '../utils/exportToCsv';
