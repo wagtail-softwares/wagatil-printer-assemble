@@ -299,3 +299,58 @@ export const getPreviewImage = async (templateName, data, printerName = null) =>
 
     return null;
 };
+
+export const triggerBrowserPrint = (elementId, docTitle = 'Print Label') => {
+    const el = document.getElementById(elementId);
+    if (!el) {
+        window.print();
+        return;
+    }
+
+    const printWindow = window.open('', '_blank', 'width=750,height=550');
+    if (!printWindow) {
+        window.print();
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>${docTitle}</title>
+            <style>
+                @page {
+                    size: auto;
+                    margin: 0;
+                }
+                body {
+                    margin: 0;
+                    padding: 20px;
+                    font-family: system-ui, -apple-system, sans-serif;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    min-height: 100vh;
+                    background: #ffffff;
+                }
+                * {
+                    box-sizing: border-box;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+            </style>
+        </head>
+        <body>
+            ${el.outerHTML}
+            <script>
+                window.onload = function() {
+                    window.focus();
+                    window.print();
+                    setTimeout(function() { window.close(); }, 500);
+                };
+            </script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+};

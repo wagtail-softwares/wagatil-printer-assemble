@@ -5,7 +5,7 @@ import {
     CheckCircle2, Clock, Save, FileText, UserCheck, ShieldCheck, 
     AlertCircle, Phone, MapPin, Mail, QrCode, RotateCcw 
 } from 'lucide-react';
-import { getApiUrl, printLabel } from '../../utils/printService';
+import { getApiUrl, printLabel, triggerBrowserPrint } from '../../utils/printService';
 
 export default function ServiceTicketDetailPage() {
     const { id } = useParams();
@@ -734,10 +734,10 @@ export default function ServiceTicketDetailPage() {
                         </div>
 
                         {/* Modal Actions */}
-                        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+                        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
                             <button
                                 onClick={() => setShowLabelModal(false)}
-                                className="px-4 py-2 bg-gray-100 text-gray-700 font-bold text-xs rounded-xl hover:bg-gray-200"
+                                className="px-4 py-2 bg-gray-100 text-gray-700 font-bold text-xs rounded-xl hover:bg-gray-200 transition-all"
                             >
                                 Close
                             </button>
@@ -747,18 +747,23 @@ export default function ServiceTicketDetailPage() {
                                         const success = await printLabel('service label copy.yix', ticket, 1);
                                         if (success) {
                                             alert(`Sticker label (${ticket.ticketId}) sent to Thermal Printer successfully!`);
-                                            setShowLabelModal(false);
-                                        } else {
-                                            window.print();
                                         }
                                     } catch (e) {
-                                        window.print();
+                                        console.error('Thermal print error:', e);
                                     }
                                 }}
-                                className="px-5 py-2 bg-indigo-600 text-white font-bold text-xs rounded-xl hover:bg-indigo-700 shadow-md flex items-center gap-1.5"
+                                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5"
+                                title="Send directly to background connected Thermal Printer"
+                            >
+                                <Printer className="w-3.5 h-3.5 text-gray-500" />
+                                <span>Direct Thermal Print</span>
+                            </button>
+                            <button
+                                onClick={() => triggerBrowserPrint('service-sticker-printable', `Service Sticker - ${ticket.ticketId}`)}
+                                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5"
                             >
                                 <Printer className="w-3.5 h-3.5" />
-                                <span>Print Thermal Sticker</span>
+                                <span>Open Windows Print Dialog 🖨️</span>
                             </button>
                         </div>
                     </div>
