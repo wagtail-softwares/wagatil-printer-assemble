@@ -405,7 +405,23 @@ export async function onRequest(context) {
             return new Response(JSON.stringify({ message: 'Deleted' }), { headers: corsHeaders });
         }
 
-        // --- 13. ENGINEERS & SPARE PARTS ---
+        // --- 13. CUSTOM METADATA ---
+        if (cleanPath.endsWith('/metadata') && method === 'GET') {
+            const { results } = await env.DB.prepare("SELECT * FROM Metadata ORDER BY id ASC").all().catch(() => ({ results: [] }));
+            return new Response(JSON.stringify(results || []), { headers: corsHeaders });
+        }
+        if (cleanPath.endsWith('/metadata') && method === 'POST') {
+            const { metaType, brandKey, itemValue } = await request.json().catch(() => ({}));
+            if (metaType && itemValue) {
+                await env.DB.prepare(
+                    "INSERT INTO Metadata (metaType, brandKey, itemValue) VALUES (?, ?, ?)"
+                ).bind(metaType, brandKey || '', itemValue).run().catch(() => {});
+            }
+            const { results } = await env.DB.prepare("SELECT * FROM Metadata ORDER BY id ASC").all().catch(() => ({ results: [] }));
+            return new Response(JSON.stringify(results || []), { status: 201, headers: corsHeaders });
+        }
+
+        // --- 14. ENGINEERS & SPARE PARTS ---
         if (cleanPath.endsWith('/service/engineers') && method === 'GET') {
             const { results } = await env.DB.prepare("SELECT * FROM Engineers ORDER BY id DESC").all();
             return new Response(JSON.stringify(results), { headers: corsHeaders });
@@ -746,6 +762,7 @@ async function initSchema(db) {
             db.prepare(`CREATE TABLE IF NOT EXISTS ServiceTickets (id INTEGER PRIMARY KEY AUTOINCREMENT, ticketId TEXT UNIQUE NOT NULL, customerName TEXT NOT NULL, companyName TEXT DEFAULT '', mobileNumber TEXT NOT NULL, email TEXT DEFAULT '', address TEXT DEFAULT '', printerCategory TEXT DEFAULT 'Thermal Barcode Printer', printerBrand TEXT DEFAULT 'WAGTAIL', printerModel TEXT DEFAULT '', serialNumber TEXT DEFAULT '', warranty TEXT DEFAULT 'No', purchaseDate TEXT DEFAULT '', serviceType TEXT DEFAULT 'Walk-in', customerComplaint TEXT DEFAULT '', physicalCondition TEXT DEFAULT '', accessoriesReceived TEXT DEFAULT '[]', images TEXT DEFAULT '[]', receivedDate DATETIME DEFAULT CURRENT_TIMESTAMP, assignedEngineer TEXT DEFAULT '', status TEXT DEFAULT 'Received', actualProblem TEXT DEFAULT '', diagnosticIssues TEXT DEFAULT '[]', spareParts TEXT DEFAULT '[]', testingChecklist TEXT DEFAULT '{}', deliveryDate DATETIME, deliveryPerson TEXT DEFAULT '', customerSignature TEXT DEFAULT '', engineerSignature TEXT DEFAULT '', paymentStatus TEXT DEFAULT 'Pending', warrantyAfterService TEXT DEFAULT '30 Days', createdAt DATETIME DEFAULT CURRENT_TIMESTAMP);`),
             db.prepare(`CREATE TABLE IF NOT EXISTS Engineers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, employeeId TEXT UNIQUE NOT NULL, mobile TEXT DEFAULT '', isActive INTEGER DEFAULT 1, createdAt DATETIME DEFAULT CURRENT_TIMESTAMP);`),
             db.prepare(`CREATE TABLE IF NOT EXISTS ServiceSpareParts (id INTEGER PRIMARY KEY AUTOINCREMENT, partNo TEXT UNIQUE NOT NULL, partName TEXT NOT NULL, stock INTEGER DEFAULT 0, unitCost REAL DEFAULT 0, createdAt DATETIME DEFAULT CURRENT_TIMESTAMP);`),
+            db.prepare(`CREATE TABLE IF NOT EXISTS Metadata (id INTEGER PRIMARY KEY AUTOINCREMENT, metaType TEXT NOT NULL, brandKey TEXT DEFAULT '', itemValue TEXT NOT NULL, createdAt DATETIME DEFAULT CURRENT_TIMESTAMP);`),
             db.prepare(`CREATE TABLE IF NOT EXISTS Templates (filename TEXT PRIMARY KEY, content TEXT DEFAULT '', previewImage TEXT DEFAULT '', updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP);`)
         ]);
         try {

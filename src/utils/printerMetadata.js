@@ -1,3 +1,5 @@
+import { getApiUrl } from './printService';
+
 // Default Categories, Brands, Models, and Accessories
 const DEFAULT_CATEGORIES = [
     'Thermal Barcode Printer',
@@ -51,6 +53,48 @@ const DEFAULT_ACCESSORIES = [
     'Others'
 ];
 
+const syncMetadataToCloud = async (metaType, brandKey, itemValue) => {
+    try {
+        await fetch(`${getApiUrl()}/metadata`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ metaType, brandKey, itemValue })
+        });
+    } catch (e) {
+        console.error('Error syncing metadata to cloud API:', e);
+    }
+};
+
+// Initial sync fetch from server/cloud database
+export const syncCloudMetadata = async () => {
+    try {
+        const res = await fetch(`${getApiUrl()}/metadata`);
+        if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) {
+                data.forEach(row => {
+                    if (row.metaType === 'category') {
+                        addCustomCategory(row.itemValue, false);
+                    } else if (row.metaType === 'brand') {
+                        addCustomBrand(row.itemValue, false);
+                    } else if (row.metaType === 'model') {
+                        addCustomModel(row.brandKey, row.itemValue, false);
+                    } else if (row.metaType === 'accessory') {
+                        addCustomAccessory(row.itemValue, false);
+                    }
+                });
+            }
+        }
+    } catch (e) {
+        console.error('Error fetching metadata from cloud:', e);
+    }
+};
+
+// Trigger cloud metadata sync on module load
+if (typeof window !== 'undefined') {
+    setTimeout(syncCloudMetadata, 1000);
+}
+
 export const getSavedCategories = () => {
     try {
         const stored = localStorage.getItem('wag_printer_categories');
@@ -62,7 +106,7 @@ export const getSavedCategories = () => {
     return DEFAULT_CATEGORIES;
 };
 
-export const addCustomCategory = (category) => {
+export const addCustomCategory = (category, sync = true) => {
     if (!category || !category.trim()) return getSavedCategories();
     const clean = category.trim();
     try {
@@ -73,6 +117,7 @@ export const addCustomCategory = (category) => {
             localStorage.setItem('wag_printer_categories', JSON.stringify(custom));
         }
     } catch (e) { console.error(e); }
+    if (sync) syncMetadataToCloud('category', '', clean);
     return getSavedCategories();
 };
 
@@ -87,7 +132,7 @@ export const getSavedBrands = () => {
     return DEFAULT_BRANDS;
 };
 
-export const addCustomBrand = (brand) => {
+export const addCustomBrand = (brand, sync = true) => {
     if (!brand || !brand.trim()) return getSavedBrands();
     const clean = brand.trim();
     try {
@@ -98,6 +143,7 @@ export const addCustomBrand = (brand) => {
             localStorage.setItem('wag_printer_brands', JSON.stringify(custom));
         }
     } catch (e) { console.error(e); }
+    if (sync) syncMetadataToCloud('brand', '', clean);
     return getSavedBrands();
 };
 
@@ -114,7 +160,7 @@ export const getSavedModels = (brand) => {
     return defaults;
 };
 
-export const addCustomModel = (brand, model) => {
+export const addCustomModel = (brand, model, sync = true) => {
     if (!model || !model.trim()) return getSavedModels(brand);
     const brandKey = brand || 'WAGTAIL';
     const clean = model.trim();
@@ -127,6 +173,7 @@ export const addCustomModel = (brand, model) => {
             localStorage.setItem(`wag_printer_models_${brandKey}`, JSON.stringify(custom));
         }
     } catch (e) { console.error(e); }
+    if (sync) syncMetadataToCloud('model', brandKey, clean);
     return getSavedModels(brandKey);
 };
 
@@ -141,7 +188,7 @@ export const getSavedAccessories = () => {
     return DEFAULT_ACCESSORIES;
 };
 
-export const addCustomAccessory = (accessory) => {
+export const addCustomAccessory = (accessory, sync = true) => {
     if (!accessory || !accessory.trim()) return getSavedAccessories();
     const clean = accessory.trim();
     try {
@@ -152,5 +199,6 @@ export const addCustomAccessory = (accessory) => {
             localStorage.setItem('wag_printer_accessories', JSON.stringify(custom));
         }
     } catch (e) { console.error(e); }
+    if (sync) syncMetadataToCloud('accessory', '', clean);
     return getSavedAccessories();
 };

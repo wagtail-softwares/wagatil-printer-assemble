@@ -179,8 +179,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM Assemblies WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM Assemblies").catch(() => { });
             }
         }
 
@@ -216,8 +214,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM ServiceTickets").catch(() => { });
             }
         }
 
@@ -231,8 +227,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM PrinterModels WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM PrinterModels").catch(() => { });
             }
         }
 
@@ -246,8 +240,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM PartNumbers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM PartNumbers").catch(() => { });
             }
         }
 
@@ -261,8 +253,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM Resolutions WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM Resolutions").catch(() => { });
             }
         }
 
@@ -279,8 +269,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM Operators WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM Operators").catch(() => { });
             }
         }
 
@@ -294,8 +282,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM Engineers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM Engineers").catch(() => { });
             }
         }
 
@@ -309,8 +295,6 @@ export async function pullCloudToLocal(db) {
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
                 await db.run(`DELETE FROM ServiceSpareParts WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
-            } else {
-                await db.run("DELETE FROM ServiceSpareParts").catch(() => { });
             }
         }
     } catch (e) {

@@ -622,8 +622,8 @@ app.post('/api/service/tickets', async (req, res) => {
                 ticketId, customerName, companyName, mobileNumber, email, address,
                 printerCategory, printerBrand, printerModel, serialNumber, warranty, purchaseDate,
                 serviceType, customerComplaint, physicalCondition, accessoriesReceived,
-                images, assignedEngineer, status, createdAt
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+                images, assignedEngineer, status, receivedDate, createdAt
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
         `, [
             autoTicketId, data.customerName || 'Walk-in Customer', data.companyName || '', data.mobileNumber || '', data.email || '', data.address || '',
             data.printerCategory || 'Thermal Barcode Printer', data.printerBrand || 'WAGTAIL', data.printerModel || '', data.serialNumber || '', data.warranty || 'No', data.purchaseDate || '',
@@ -633,9 +633,9 @@ app.post('/api/service/tickets', async (req, res) => {
             data.assignedEngineer || '', 'Received'
         ]);
 
-        const newTicket = await db.get("SELECT * FROM ServiceTickets WHERE id = ? OR ticketId = ?", [resResult.lastID, autoTicketId]);
-        syncDatabaseToCloud(db);
-        res.status(201).json(mapRow(newTicket));
+        const newTicket = await db.get("SELECT * FROM ServiceTickets WHERE ticketId = ? OR id = ?", [autoTicketId, resResult.lastID]);
+        syncDatabaseToCloud(db).catch(e => console.error('Cloud sync error:', e));
+        res.status(201).json(mapRow(newTicket || { id: resResult.lastID, ticketId: autoTicketId }));
     } catch (err) {
         res.status(400).json({ message: err.message });
     }
@@ -728,6 +728,29 @@ app.delete('/api/service/engineers/:id', async (req, res) => {
         res.json(mapRows(engineers));
     } catch (err) {
         res.status(500).json({ message: err.message });
+    }
+});
+
+app.get('/api/metadata', async (req, res) => {
+    try {
+        const results = await db.all("SELECT * FROM Metadata ORDER BY id ASC");
+        res.json(mapRows(results));
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+app.post('/api/metadata', async (req, res) => {
+    try {
+        const { metaType, brandKey, itemValue } = req.body;
+        if (metaType && itemValue) {
+            await db.run("INSERT INTO Metadata (metaType, brandKey, itemValue) VALUES (?, ?, ?)", [metaType, brandKey || '', itemValue]).catch(() => {});
+            syncDatabaseToCloud(db);
+        }
+        const results = await db.all("SELECT * FROM Metadata ORDER BY id ASC");
+        res.status(201).json(mapRows(results));
+    } catch (err) {
+        res.status(400).json({ message: err.message });
     }
 });
 

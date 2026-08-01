@@ -227,7 +227,7 @@ export default function NewServiceTicketPage() {
 
                 if (newTicket && (newTicket.id || newTicket.ticketId)) {
                     alert(`Service Ticket Created Successfully!\nTicket ID: ${ticketId}\nService Label generated & sent to printer!`);
-                    navigate(`/service/tickets/${newTicket.id || newTicket.ticketId}`);
+                    navigate('/service/tickets');
                 } else {
                     alert('Service Ticket Created Successfully!');
                     navigate('/service/tickets');

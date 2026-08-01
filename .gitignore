@@ -20,6 +20,9 @@ public/downloads
 *.env
 dist-ssr
 *.local
+scratch/
+*.bin
+*.zip
 
 # Editor directories and files
 .vscode/*
