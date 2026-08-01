@@ -4,9 +4,11 @@ import {
     ClipboardList, PlusCircle, Search, Filter, Eye, RefreshCw, ChevronRight, Phone, Printer, QrCode, ScanLine, Trash2 
 } from 'lucide-react';
 import { getApiUrl } from '../../utils/printService';
+import { usePopup } from '../../context/PopupContext';
 
 export default function ServiceTicketsListPage() {
     const navigate = useNavigate();
+    const { showAlert, showConfirm } = usePopup();
     const [searchParams, setSearchParams] = useSearchParams();
     const [tickets, setTickets] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -301,14 +303,21 @@ export default function ServiceTicketsListPage() {
                                                 </Link>
                                                 <button
                                                     onClick={async () => {
-                                                        if (window.confirm(`Are you sure you want to delete Ticket ${t.ticketId || t.id}?`)) {
+                                                        const confirmed = await showConfirm({
+                                                            title: 'Delete Service Ticket',
+                                                            message: `Are you sure you want to delete Ticket ${t.ticketId || t.id}?`,
+                                                            type: 'delete'
+                                                        });
+                                                        if (confirmed) {
                                                             try {
                                                                 const res = await fetch(`${getApiUrl()}/service/tickets/${t.id}`, { method: 'DELETE' });
                                                                 if (res.ok) {
                                                                     setTickets(prev => prev.filter(item => item.id !== t.id && item.ticketId !== t.ticketId));
+                                                                    showAlert({ title: 'Ticket Deleted', message: `Ticket ${t.ticketId || t.id} deleted successfully.`, type: 'delete' });
                                                                 }
                                                             } catch (err) {
                                                                 console.error('Error deleting ticket:', err);
+                                                                showAlert({ title: 'Delete Failed', message: err.message, type: 'error' });
                                                             }
                                                         }
                                                     }}

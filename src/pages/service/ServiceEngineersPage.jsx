@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { UserCheck, PlusCircle, RefreshCw, User, Phone, Shield, Trash2 } from 'lucide-react';
 import { getApiUrl } from '../../utils/printService';
+import { usePopup } from '../../context/PopupContext';
 
 export default function ServiceEngineersPage() {
+    const { showAlert, showConfirm } = usePopup();
     const [engineers, setEngineers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -38,16 +40,16 @@ export default function ServiceEngineersPage() {
                 body: JSON.stringify(form)
             });
             if (res.ok) {
-                alert('Engineer added successfully!');
+                showAlert({ title: 'Engineer Added', message: 'Engineer added successfully!', type: 'success' });
                 setShowModal(false);
                 setForm({ name: '', employeeId: '', mobile: '' });
                 fetchEngineers();
             } else {
                 const err = await res.json();
-                alert(`Error: ${err.message}`);
+                showAlert({ title: 'Error', message: err.message, type: 'error' });
             }
         } catch (err) {
-            alert(`Error adding engineer: ${err.message}`);
+            showAlert({ title: 'Error', message: err.message, type: 'error' });
         } finally {
             setSubmitting(false);
         }
@@ -95,15 +97,22 @@ export default function ServiceEngineersPage() {
                             </div>
                             <button
                                 onClick={async () => {
-                                    if (window.confirm(`Are you sure you want to delete engineer ${eng.name}?`)) {
+                                    const confirmed = await showConfirm({
+                                        title: 'Delete Engineer',
+                                        message: `Are you sure you want to delete engineer "${eng.name}"?`,
+                                        type: 'delete'
+                                    });
+                                    if (confirmed) {
                                         try {
                                             const res = await fetch(`${getApiUrl()}/service/engineers/${eng.id}`, { method: 'DELETE' });
                                             if (res.ok) {
                                                 const updated = await res.json();
                                                 setEngineers(updated);
+                                                showAlert({ title: 'Engineer Deleted', message: `Engineer "${eng.name}" removed.`, type: 'delete' });
                                             }
                                         } catch (err) {
                                             console.error('Error deleting engineer:', err);
+                                            showAlert({ title: 'Delete Error', message: err.message, type: 'error' });
                                         }
                                     }
                                 }}

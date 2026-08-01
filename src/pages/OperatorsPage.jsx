@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { UserPlus, Trash2, Shield, User, KeyRound, RefreshCw, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { usePopup } from '../context/PopupContext';
 import { getApiUrl } from '../config';
 
 const OperatorsPage = () => {
     const { user: currentUser } = useAuth();
+    const { showAlert, showConfirm } = usePopup();
     const [operators, setOperators] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -64,20 +66,30 @@ const OperatorsPage = () => {
 
     const handleDeleteOperator = async (id, name) => {
         if (name === 'Admin' || name === currentUser.name) {
-            alert("Cannot delete protected account");
+            showAlert({ title: 'Action Denied', message: 'Cannot delete protected account.', type: 'warning' });
             return;
         }
 
-        try {
-            const response = await fetch(`${getApiUrl()}/operators/${id}`, {
-                method: 'DELETE'
-            });
-            if (response.ok) {
-                const updatedList = await response.json();
-                setOperators(updatedList);
+        const confirmed = await showConfirm({
+            title: 'Delete Operator',
+            message: `Are you sure you want to delete operator "${name}"?`,
+            type: 'delete'
+        });
+
+        if (confirmed) {
+            try {
+                const response = await fetch(`${getApiUrl()}/operators/${id}`, {
+                    method: 'DELETE'
+                });
+                if (response.ok) {
+                    const updatedList = await response.json();
+                    setOperators(updatedList);
+                    showAlert({ title: 'Operator Deleted', message: `Operator "${name}" removed.`, type: 'delete' });
+                }
+            } catch (err) {
+                console.error('Error deleting operator:', err);
+                showAlert({ title: 'Delete Error', message: err.message, type: 'error' });
             }
-        } catch (err) {
-            console.error('Error deleting operator:', err);
         }
     };
 

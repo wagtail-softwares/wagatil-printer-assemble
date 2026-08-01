@@ -3,6 +3,7 @@ import { Scan, Save, RefreshCw, CheckCircle } from 'lucide-react';
 import { useAssemblyData } from '../hooks/useAssemblyData';
 import { useScanner } from '../hooks/useScanner';
 import { useAuth } from '../context/AuthContext';
+import { usePopup } from '../context/PopupContext';
 import { printLabel } from '../utils/printService';
 import TemplatePreviewModal from '../components/TemplatePreviewModal';
 
@@ -16,6 +17,7 @@ const MRP_MAPPING = {
 };
 
 const AssemblePage = () => {
+    const { showAlert } = usePopup();
     const {
         addAssembly,
         nextSlNo,
@@ -351,7 +353,11 @@ const AssemblePage = () => {
                 onConfirm={(copies) => {
                     const template = (printPreview.type === 'printer' ? (settings?.printerTemplate || '') : (settings?.boxTemplate || ''));
                     if (!template) {
-                        alert(`No ${printPreview.type === 'printer' ? 'Printer' : 'Box'} Label template selected in Master Data. Please upload a template in Master Data first.`);
+                        showAlert({
+                            title: 'Template Required',
+                            message: `No ${printPreview.type === 'printer' ? 'Printer' : 'Box'} Label template selected in Master Data. Please upload a template in Master Data first.`,
+                            type: 'warning'
+                        });
                         return false;
                     }
                     const printer = (printPreview.type === 'printer' ? settings?.printerLabelPrinter : settings?.boxLabelPrinter) || settings?.selectedPrinter || 'POSTEK C168/300+ (Copy 2)';

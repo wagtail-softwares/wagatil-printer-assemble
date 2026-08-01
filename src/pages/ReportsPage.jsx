@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { useAssemblyData } from '../hooks/useAssemblyData';
+import { usePopup } from '../context/PopupContext';
 import { exportToCsv } from '../utils/exportToCsv';
 import { Printer, Box, FileText, RefreshCw, Search, Download, Upload, X, Trash2 } from 'lucide-react';
 import { printLabel } from '../utils/printService';
@@ -8,6 +9,7 @@ import { getApiUrl } from '../config';
 
 const ReportsPage = () => {
     const { assemblies, loading, settings, deleteAssembly, updateAssembly, refreshData } = useAssemblyData();
+    const { showAlert, showConfirm } = usePopup();
     const [searchTerm, setSearchTerm] = useState('');
     const [previewModal, setPreviewModal] = useState({ isOpen: false, data: null, template: '', type: '' });
     const [editModal, setEditModal] = useState({ isOpen: false, data: null });
@@ -95,7 +97,7 @@ const ReportsPage = () => {
                 const text = event.target.result;
                 const records = parseCSV(text);
                 if (records.length === 0) {
-                    alert('No records found in the CSV file.');
+                    showAlert({ title: 'Import Warning', message: 'No records found in the CSV file.', type: 'warning' });
                     setIsImporting(false);
                     return;
                 }
@@ -104,7 +106,7 @@ const ReportsPage = () => {
                 const firstRecord = records[0];
                 const hasValidFields = Object.keys(firstRecord).some(k => ['printerModel', 'printerSerial', 'partNo', 'boardSerial', 'macId', 'slNo'].includes(k));
                 if (!hasValidFields) {
-                    alert('Invalid file format. Make sure the headers match the exported report.');
+                    showAlert({ title: 'Invalid File Format', message: 'Make sure the headers match the exported report.', type: 'error' });
                     setIsImporting(false);
                     return;
                 }
@@ -118,24 +120,24 @@ const ReportsPage = () => {
 
                 if (response.ok) {
                     const resData = await response.json();
-                    alert(resData.message || 'Import successful!');
+                    showAlert({ title: 'Import Successful', message: resData.message || 'Records imported successfully!', type: 'upload' });
                     if (refreshData) {
                         refreshData();
                     }
                 } else {
                     const errData = await response.json().catch(() => ({ message: 'Failed to import' }));
-                    alert(`Import failed: ${errData.message}`);
+                    showAlert({ title: 'Import Failed', message: errData.message, type: 'error' });
                 }
             } catch (err) {
                 console.error('Error importing CSV:', err);
-                alert(`Error: ${err.message}`);
+                showAlert({ title: 'Import Error', message: err.message, type: 'error' });
             } finally {
                 setIsImporting(false);
             }
         };
 
         reader.onerror = () => {
-            alert('Error reading the file.');
+            showAlert({ title: 'File Error', message: 'Error reading the file.', type: 'error' });
             setIsImporting(false);
         };
 
@@ -146,23 +148,29 @@ const ReportsPage = () => {
         e.preventDefault();
         const targetId = editModal.data?._id || editModal.data?.id;
         if (!targetId) {
-            alert('Cannot update: Missing record ID');
+            showAlert({ title: 'Update Error', message: 'Cannot update: Missing record ID', type: 'error' });
             return;
         }
         const success = await updateAssembly(targetId, editModal.data);
         if (success) {
             setEditModal({ isOpen: false, data: null });
-            alert('Record updated successfully');
+            showAlert({ title: 'Updated Successfully', message: 'Record updated successfully', type: 'save' });
         } else {
-            alert('Failed to update record. Check server connection.');
+            showAlert({ title: 'Update Failed', message: 'Failed to update record. Check server connection.', type: 'error' });
         }
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this record? This action cannot be undone.')) {
+        const confirmed = await showConfirm({
+            title: 'Delete Assembly Record',
+            message: 'Are you sure you want to delete this record? This action cannot be undone.',
+            type: 'delete',
+            confirmText: 'Yes, Delete'
+        });
+        if (confirmed) {
             const success = await deleteAssembly(id);
             if (success) {
-                alert('Record deleted successfully');
+                showAlert({ title: 'Record Deleted', message: 'Record deleted successfully', type: 'delete' });
             }
         }
     };

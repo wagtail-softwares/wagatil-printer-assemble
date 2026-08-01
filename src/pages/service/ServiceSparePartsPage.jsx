@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { HardDrive, PlusCircle, RefreshCw, Package, Tag, Trash2 } from 'lucide-react';
 import { getApiUrl } from '../../utils/printService';
+import { usePopup } from '../../context/PopupContext';
 
 export default function ServiceSparePartsPage() {
+    const { showAlert, showConfirm } = usePopup();
     const [spareParts, setSpareParts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -38,16 +40,16 @@ export default function ServiceSparePartsPage() {
                 body: JSON.stringify(form)
             });
             if (res.ok) {
-                alert('Spare part added to inventory!');
+                showAlert({ title: 'Spare Part Added', message: 'Spare part added to inventory!', type: 'success' });
                 setShowModal(false);
                 setForm({ partNo: '', partName: '', stock: 10 });
                 fetchParts();
             } else {
                 const err = await res.json();
-                alert(`Error: ${err.message}`);
+                showAlert({ title: 'Error', message: err.message, type: 'error' });
             }
         } catch (err) {
-            alert(`Error adding spare part: ${err.message}`);
+            showAlert({ title: 'Error', message: err.message, type: 'error' });
         } finally {
             setSubmitting(false);
         }
@@ -113,17 +115,24 @@ export default function ServiceSparePartsPage() {
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 text-right">
-                                            <button
+                                             <button
                                                 onClick={async () => {
-                                                    if (window.confirm(`Are you sure you want to delete spare part ${p.partName || p.partNo}?`)) {
+                                                    const confirmed = await showConfirm({
+                                                        title: 'Delete Spare Part',
+                                                        message: `Are you sure you want to delete spare part "${p.partName || p.partNo}"?`,
+                                                        type: 'delete'
+                                                    });
+                                                    if (confirmed) {
                                                         try {
                                                             const res = await fetch(`${getApiUrl()}/service/spare-parts/${p.id}`, { method: 'DELETE' });
                                                             if (res.ok) {
                                                                 const updated = await res.json();
                                                                 setSpareParts(updated);
+                                                                showAlert({ title: 'Part Deleted', message: `Spare part "${p.partName || p.partNo}" removed.`, type: 'delete' });
                                                             }
                                                         } catch (err) {
                                                             console.error('Error deleting spare part:', err);
+                                                            showAlert({ title: 'Delete Error', message: err.message, type: 'error' });
                                                         }
                                                     }
                                                 }}

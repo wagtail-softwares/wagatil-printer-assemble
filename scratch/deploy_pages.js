@@ -15,8 +15,15 @@ const projectName = 'wagtail-service';
 console.log(`Deploying production build to Cloudflare Pages: "${projectName}"...`);
 console.log('Account ID:', accountId);
 
+import fs from 'fs';
+
 try {
     const distPath = path.join(__dirname, '..', 'dist');
+    const distDownloads = path.join(distPath, 'downloads');
+    if (fs.existsSync(distDownloads)) {
+        fs.rmSync(distDownloads, { recursive: true, force: true });
+    }
+
     const cmd = `npx -y wrangler pages deploy "${distPath}" --project-name "${projectName}" --branch "main"`;
     console.log(`Running command: ${cmd}`);
 

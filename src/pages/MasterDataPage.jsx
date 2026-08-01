@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Database, Settings2, RefreshCw, Upload, FileCode, Save, ListChecks } from 'lucide-react';
 import { useAssemblyData } from '../hooks/useAssemblyData';
+import { usePopup } from '../context/PopupContext';
 import { getApiUrl } from '../config';
 
 const MasterDataItem = ({ item, onDelete }) => (
@@ -74,11 +75,15 @@ const MasterDataPage = () => {
         deleteMasterItem,
         uploadTemplate,
         selectTemplate,
+        deleteTemplate,
+        clearAllTemplates,
         savePrinterSelection,
         settings,
         availableTemplates,
         loading
     } = useAssemblyData();
+
+    const { showAlert, showConfirm } = usePopup();
 
     const [printers, setPrinters] = useState([]);
     const [loadingPrinters, setLoadingPrinters] = useState(false);
@@ -160,9 +165,9 @@ const MasterDataPage = () => {
                 nextSerialStart: parseInt(nextSerialStart, 10) || 1
             });
             if (success) {
-                alert('Printer Settings & Label Templates saved successfully!');
+                showAlert({ title: 'Settings Saved', message: 'Printer Settings & Label Templates saved successfully!', type: 'save' });
             } else {
-                alert('Failed to save settings.');
+                showAlert({ title: 'Save Failed', message: 'Failed to save settings.', type: 'error' });
             }
         } catch (err) {
             setPageError('Failed to save settings: ' + err.message);
@@ -289,7 +294,8 @@ const MasterDataPage = () => {
                         {availableTemplates && availableTemplates.length > 0 && (
                             <button
                                 onClick={async () => {
-                                    if (confirm('Are you sure you want to delete ALL uploaded templates?')) {
+                                    const confirmed = await showConfirm({ title: 'Clear All Templates', message: 'Are you sure you want to delete ALL uploaded templates?', type: 'delete' });
+                                    if (confirmed) {
                                         await clearAllTemplates();
                                         setPrinterTemplate('');
                                         setBoxTemplate('');
@@ -350,7 +356,8 @@ const MasterDataPage = () => {
                                         <button
                                             title="Delete selected template"
                                             onClick={async () => {
-                                                if (confirm(`Delete template "${printerTemplate}"?`)) {
+                                                const confirmed = await showConfirm({ title: 'Delete Template', message: `Delete template "${printerTemplate}"?`, type: 'delete' });
+                                                if (confirmed) {
                                                     await deleteTemplate(printerTemplate);
                                                     setPrinterTemplate('');
                                                 }
@@ -434,7 +441,8 @@ const MasterDataPage = () => {
                                         <button
                                             title="Delete selected template"
                                             onClick={async () => {
-                                                if (confirm(`Delete template "${boxTemplate}"?`)) {
+                                                const confirmed = await showConfirm({ title: 'Delete Template', message: `Delete template "${boxTemplate}"?`, type: 'delete' });
+                                                if (confirmed) {
                                                     await deleteTemplate(boxTemplate);
                                                     setBoxTemplate('');
                                                 }

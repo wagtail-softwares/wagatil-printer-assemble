@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { PopupProvider } from './context/PopupContext';
 import Layout from './components/Layout';
 import WelcomeSplash from './components/WelcomeSplash';
 import AssemblePage from './pages/AssemblePage';
@@ -51,8 +52,9 @@ function App() {
     <>
 
       <HashRouter>
-        <AuthProvider>
-          <Routes>
+        <PopupProvider>
+          <AuthProvider>
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
             {/* Full-screen module selection page - NO sidebar */}
             <Route
@@ -96,7 +98,8 @@ function App() {
             </Route>
           </Routes>
         </AuthProvider>
-      </HashRouter>
+      </PopupProvider>
+    </HashRouter>
     </>
   );
 }

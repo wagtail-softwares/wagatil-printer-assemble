@@ -174,13 +174,13 @@ export async function pullCloudToLocal(db) {
                     a.id, a.slNo, a.printerModel || '', a.partNo || '', a.printerSerial || '',
                     a.macId || '', a.resolution || '203 DPI', a.boardSerial || '', a.bluetoothId || '',
                     a.mrp || '', a.assembledBy || '', a.timestamp || new Date().toISOString()
-                ]).catch(() => {});
+                ]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM Assemblies WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM Assemblies WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM Assemblies").catch(() => {});
+                await db.run("DELETE FROM Assemblies").catch(() => { });
             }
         }
 
@@ -211,13 +211,13 @@ export async function pullCloudToLocal(db) {
                     typeof st.testingChecklist === 'object' ? JSON.stringify(st.testingChecklist) : (st.testingChecklist || '{}'),
                     st.deliveryDate || '', st.deliveryPerson || '', st.customerSignature || '', st.engineerSignature || '',
                     st.paymentStatus || '', st.warrantyAfterService || '', st.createdAt || new Date().toISOString()
-                ]).catch(() => {});
+                ]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM ServiceTickets WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM ServiceTickets").catch(() => {});
+                await db.run("DELETE FROM ServiceTickets").catch(() => { });
             }
         }
 
@@ -226,13 +226,13 @@ export async function pullCloudToLocal(db) {
             const cloudModels = cloudPmRes.result[0].results;
             const cloudIds = cloudModels.map(m => m.id).filter(Boolean);
             for (const m of cloudModels) {
-                await db.run(`INSERT OR IGNORE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]).catch(() => {});
+                await db.run(`INSERT OR IGNORE INTO PrinterModels (id, name) VALUES (?, ?)`, [m.id, m.name]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM PrinterModels WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM PrinterModels WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM PrinterModels").catch(() => {});
+                await db.run("DELETE FROM PrinterModels").catch(() => { });
             }
         }
 
@@ -241,13 +241,13 @@ export async function pullCloudToLocal(db) {
             const cloudParts = cloudPnRes.result[0].results;
             const cloudIds = cloudParts.map(p => p.id).filter(Boolean);
             for (const p of cloudParts) {
-                await db.run(`INSERT OR IGNORE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]).catch(() => {});
+                await db.run(`INSERT OR IGNORE INTO PartNumbers (id, name) VALUES (?, ?)`, [p.id, p.name]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM PartNumbers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM PartNumbers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM PartNumbers").catch(() => {});
+                await db.run("DELETE FROM PartNumbers").catch(() => { });
             }
         }
 
@@ -256,13 +256,13 @@ export async function pullCloudToLocal(db) {
             const cloudResList = cloudResRes.result[0].results;
             const cloudIds = cloudResList.map(r => r.id).filter(Boolean);
             for (const r of cloudResList) {
-                await db.run(`INSERT OR IGNORE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]).catch(() => {});
+                await db.run(`INSERT OR IGNORE INTO Resolutions (id, name) VALUES (?, ?)`, [r.id, r.name]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM Resolutions WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM Resolutions WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM Resolutions").catch(() => {});
+                await db.run("DELETE FROM Resolutions").catch(() => { });
             }
         }
 
@@ -274,13 +274,13 @@ export async function pullCloudToLocal(db) {
                 await db.run(`
                     INSERT OR REPLACE INTO Operators (id, name, employeeId, pin, role, isActive)
                     VALUES (?, ?, ?, ?, ?, ?)
-                `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]).catch(() => {});
+                `, [op.id, op.name, op.employeeId, op.pin, op.role || 'operator', op.isActive ? 1 : 0]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM Operators WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM Operators WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM Operators").catch(() => {});
+                await db.run("DELETE FROM Operators").catch(() => { });
             }
         }
 
@@ -289,13 +289,13 @@ export async function pullCloudToLocal(db) {
             const cloudEngs = cloudEngRes.result[0].results;
             const cloudIds = cloudEngs.map(e => e.id).filter(Boolean);
             for (const e of cloudEngs) {
-                await db.run(`INSERT OR IGNORE INTO Engineers (id, name, employeeId, mobile) VALUES (?, ?, ?, ?)`, [e.id, e.name, e.employeeId, e.mobile || '']).catch(() => {});
+                await db.run(`INSERT OR IGNORE INTO Engineers (id, name, employeeId, mobile) VALUES (?, ?, ?, ?)`, [e.id, e.name, e.employeeId, e.mobile || '']).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM Engineers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM Engineers WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM Engineers").catch(() => {});
+                await db.run("DELETE FROM Engineers").catch(() => { });
             }
         }
 
@@ -304,13 +304,13 @@ export async function pullCloudToLocal(db) {
             const cloudSp = cloudSpRes.result[0].results;
             const cloudIds = cloudSp.map(s => s.id).filter(Boolean);
             for (const s of cloudSp) {
-                await db.run(`INSERT OR IGNORE INTO ServiceSpareParts (id, partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?, ?)`, [s.id, s.partNo, s.partName, s.stock || 0, s.unitCost || 0]).catch(() => {});
+                await db.run(`INSERT OR IGNORE INTO ServiceSpareParts (id, partNo, partName, stock, unitCost) VALUES (?, ?, ?, ?, ?)`, [s.id, s.partNo, s.partName, s.stock || 0, s.unitCost || 0]).catch(() => { });
             }
             if (cloudIds.length > 0) {
                 const placeholders = cloudIds.map(() => '?').join(',');
-                await db.run(`DELETE FROM ServiceSpareParts WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => {});
+                await db.run(`DELETE FROM ServiceSpareParts WHERE id NOT IN (${placeholders})`, cloudIds).catch(() => { });
             } else {
-                await db.run("DELETE FROM ServiceSpareParts").catch(() => {});
+                await db.run("DELETE FROM ServiceSpareParts").catch(() => { });
             }
         }
     } catch (e) {
@@ -496,7 +496,7 @@ export async function syncDatabaseToCloud(db) {
                 putKVValue('part_numbers', parts || []),
                 putKVValue('settings', settings || {})
             ]);
-        } catch (kvErr) {}
+        } catch (kvErr) { }
     } catch (err) {
         console.error('[CloudService] Sync Error:', err.message);
     }
