@@ -48,7 +48,24 @@ const ReportsPage = () => {
             return result;
         };
 
-        const headers = parseLine(lines[0]);
+        const mapHeaderKey = (h) => {
+            const clean = h.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (clean === 'slno' || clean === 'sno' || clean === 'sl' || clean === 'serialno' || clean === 'id') return 'slNo';
+            if (clean === 'printermodel' || clean === 'model') return 'printerModel';
+            if (clean === 'partno' || clean === 'partnumber' || clean === 'part') return 'partNo';
+            if (clean === 'printerserial' || clean === 'serial' || clean === 'serialnumber') return 'printerSerial';
+            if (clean === 'macid' || clean === 'mac') return 'macId';
+            if (clean === 'resolution') return 'resolution';
+            if (clean === 'boardserial' || clean === 'board') return 'boardSerial';
+            if (clean === 'bluetoothid' || clean === 'bluetooth') return 'bluetoothId';
+            if (clean === 'mrp') return 'mrp';
+            if (clean === 'assembledby' || clean === 'operator' || clean === 'user' || clean === 'author') return 'assembledBy';
+            if (clean === 'timestamp' || clean === 'proddate' || clean === 'date' || clean === 'time' || clean === 'createdat') return 'timestamp';
+            return h.trim();
+        };
+
+        const rawHeaders = parseLine(lines[0]);
+        const headers = rawHeaders.map(mapHeaderKey);
         const records = [];
 
         for (let i = 1; i < lines.length; i++) {
@@ -83,9 +100,10 @@ const ReportsPage = () => {
                     return;
                 }
 
-                // Verify headers look reasonable (at least has printerSerial or printerModel)
+                // Verify headers look reasonable (at least has printerSerial, printerModel, partNo, or boardSerial)
                 const firstRecord = records[0];
-                if (!firstRecord.hasOwnProperty('printerSerial') && !firstRecord.hasOwnProperty('printerModel')) {
+                const hasValidFields = Object.keys(firstRecord).some(k => ['printerModel', 'printerSerial', 'partNo', 'boardSerial', 'macId', 'slNo'].includes(k));
+                if (!hasValidFields) {
                     alert('Invalid file format. Make sure the headers match the exported report.');
                     setIsImporting(false);
                     return;
