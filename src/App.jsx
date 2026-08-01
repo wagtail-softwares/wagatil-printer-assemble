@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PopupProvider } from './context/PopupContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import Layout from './components/Layout';
 import WelcomeSplash from './components/WelcomeSplash';
 import AssemblePage from './pages/AssemblePage';
@@ -49,8 +50,7 @@ function App() {
   }
 
   return (
-    <>
-
+    <ErrorBoundary>
       <HashRouter>
         <PopupProvider>
           <AuthProvider>
@@ -100,7 +100,7 @@ function App() {
         </AuthProvider>
       </PopupProvider>
     </HashRouter>
-    </>
+    </ErrorBoundary>
   );
 }
 

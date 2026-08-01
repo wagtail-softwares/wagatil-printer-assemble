@@ -7,6 +7,17 @@ import { printLabel } from '../utils/printService';
 import TemplatePreviewModal from '../components/TemplatePreviewModal';
 import { getApiUrl } from '../config';
 
+const formatDate = (dateVal) => {
+    if (!dateVal) return '-';
+    try {
+        const d = new Date(dateVal);
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleDateString();
+    } catch (e) {
+        return '-';
+    }
+};
+
 const ReportsPage = () => {
     const { assemblies, loading, settings, deleteAssembly, updateAssembly, refreshData } = useAssemblyData();
     const { showAlert, showConfirm } = usePopup();
@@ -291,7 +302,7 @@ const ReportsPage = () => {
                                             <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[9px] font-bold whitespace-nowrap">{item.resolution}</span>
                                         </td>
                                         <td className="px-4 py-4 font-mono text-[11px] text-gray-500 text-center whitespace-nowrap">{item.boardSerial || '-'}</td>
-                                        <td className="px-4 py-4 text-xs text-gray-600 text-center whitespace-nowrap">{new Date(item.timestamp).toLocaleDateString()}</td>
+                                        <td className="px-4 py-4 text-xs text-gray-600 text-center whitespace-nowrap">{formatDate(item.timestamp)}</td>
                                         <td className="px-4 py-4 text-xs font-medium text-gray-600 text-center">{item.assembledBy || '-'}</td>
                                         <td className="px-4 py-4">
                                             <div className="flex items-center justify-center gap-2">
